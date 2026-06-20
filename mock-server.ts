@@ -18,6 +18,120 @@ const activeJobs = new Map<string, MockJobState>();
 // Map untuk menyimpan metadata dokumen
 const documents = new Map<string, { id: string; filename: string; status: string; page_count: number }>();
 
+// Map to store mock document details for dashboard
+const mockDocDetails = new Map<string, {
+  sector: string | null;
+  decision: "SUBSCRIBE" | "CAUTIOUS" | "AVOID" | null;
+  confidence: number | null;
+  anomaly_count: number;
+  high_severity_count: number;
+  processing_seconds: number | null;
+  created_at: string;
+}>();
+
+const mockActivities: any[] = [];
+const dashboardSSEControllers = new Set<any>();
+
+function broadcastDashboardEvent(eventType: string, data: any) {
+  const encoder = new TextEncoder();
+  const payload = JSON.stringify({ event_type: eventType, data });
+  const chunk = encoder.encode(`data: ${payload}\n\n`);
+  
+  for (const controller of dashboardSSEControllers) {
+    try {
+      controller.enqueue(chunk);
+    } catch {
+      dashboardSSEControllers.delete(controller);
+    }
+  }
+}
+
+// Seed initial mock data
+if (documents.size === 0) {
+  documents.set("770e8400-e29b-41d4-a716-446655440000", {
+    id: "770e8400-e29b-41d4-a716-446655440000",
+    filename: "Prospectus_Maju_Bersama_Tbk.pdf",
+    status: "COMPLETED",
+    page_count: 120
+  });
+  documents.set("770e8400-e29b-41d4-a716-446655440008", {
+    id: "770e8400-e29b-41d4-a716-446655440008",
+    filename: "Prospectus_Bumi_Indah_Tbk.pdf",
+    status: "COMPLETED",
+    page_count: 85
+  });
+  documents.set("770e8400-e29b-41d4-a716-446655440009", {
+    id: "770e8400-e29b-41d4-a716-446655440009",
+    filename: "Prospectus_Sinar_Kencana_Tbk.pdf",
+    status: "FAILED",
+    page_count: 150
+  });
+
+  mockDocDetails.set("770e8400-e29b-41d4-a716-446655440000", {
+    sector: "Teknologi",
+    decision: "SUBSCRIBE",
+    confidence: 0.85,
+    anomaly_count: 3,
+    high_severity_count: 1,
+    processing_seconds: 55,
+    created_at: new Date(Date.now() - 3600000).toISOString()
+  });
+
+  mockDocDetails.set("770e8400-e29b-41d4-a716-446655440008", {
+    sector: "Energi",
+    decision: "CAUTIOUS",
+    confidence: 0.72,
+    anomaly_count: 5,
+    high_severity_count: 0,
+    processing_seconds: 40,
+    created_at: new Date(Date.now() - 7200000).toISOString()
+  });
+
+  mockDocDetails.set("770e8400-e29b-41d4-a716-446655440009", {
+    sector: "Konsumer",
+    decision: "AVOID",
+    confidence: 0.45,
+    anomaly_count: 1,
+    high_severity_count: 1,
+    processing_seconds: 120,
+    created_at: new Date(Date.now() - 86400000).toISOString()
+  });
+
+  mockActivities.push(
+    {
+      event_type: "JOB_COMPLETED",
+      document_id: "770e8400-e29b-41d4-a716-446655440000",
+      job_id: "880e8400-e29b-41d4-a716-446655440001",
+      filename: "Prospectus_Maju_Bersama_Tbk.pdf",
+      timestamp: new Date(Date.now() - 3600000).toISOString(),
+      details: {
+        decision: "SUBSCRIBE",
+        confidence: 0.85
+      }
+    },
+    {
+      event_type: "JOB_FAILED",
+      document_id: "770e8400-e29b-41d4-a716-446655440009",
+      job_id: "880e8400-e29b-41d4-a716-446655440099",
+      filename: "Prospectus_Sinar_Kencana_Tbk.pdf",
+      timestamp: new Date(Date.now() - 86400000).toISOString(),
+      details: {
+        error_code: "LLMTimeoutError",
+        error_message: "LLM inference timed out setelah 120 detik."
+      }
+    },
+    {
+      event_type: "DOCUMENT_UPLOADED",
+      document_id: "770e8400-e29b-41d4-a716-446655440000",
+      filename: "Prospectus_Maju_Bersama_Tbk.pdf",
+      timestamp: new Date(Date.now() - 3605000).toISOString(),
+      details: {
+        file_size_bytes: 12500000
+      }
+    }
+  );
+}
+
 function verifyAuth(req: Request): boolean {
   const authHeader = req.headers.get("Authorization");
   if (!authHeader || authHeader !== `Bearer ${API_KEY}`) {
@@ -169,6 +283,47 @@ const server = Bun.serve({
           error: null,
           filename,
         });
+
+        // Seed dashboard details
+        mockDocDetails.set(docId, {
+          sector: "Teknologi",
+          decision: null,
+          confidence: null,
+          anomaly_count: 0,
+          high_severity_count: 0,
+          processing_seconds: null,
+          created_at: new Date().toISOString()
+        });
+
+        // Broadcast upload event
+        const uploadEv = {
+          id: randomUUID(),
+          event_type: "DOCUMENT_UPLOADED" as const,
+          document_id: docId,
+          job_id: jobId,
+          filename,
+          timestamp: new Date().toISOString(),
+          details: {
+            file_size_bytes: size
+          }
+        };
+        mockActivities.unshift(uploadEv);
+        broadcastDashboardEvent("document_uploaded", uploadEv);
+
+        const createEv = {
+          id: randomUUID(),
+          event_type: "JOB_CREATED" as const,
+          document_id: docId,
+          job_id: jobId,
+          filename,
+          timestamp: new Date().toISOString(),
+          details: {
+            stage: "PARSE" as const,
+            progress: 0
+          }
+        };
+        mockActivities.unshift(createEv);
+        broadcastDashboardEvent("job_created", createEv);
 
         return successResponse({
           document_id: docId,
@@ -323,6 +478,85 @@ const server = Bun.serve({
             if (doc) {
               doc.status = status === "RUNNING" ? (stage === "PARSE" ? "PARSING" : "PROCESSING") : status;
             }
+
+            // Sync status ke mockDocDetails
+            const details = mockDocDetails.get(job.document_id);
+            if (details) {
+              details.created_at = new Date().toISOString();
+              if (status === "COMPLETED") {
+                details.sector = "Teknologi";
+                details.decision = "SUBSCRIBE";
+                details.confidence = 0.88;
+                details.anomaly_count = 2;
+                details.high_severity_count = 0;
+                details.processing_seconds = 45;
+              } else if (status === "FAILED") {
+                details.decision = null;
+                details.confidence = null;
+                details.anomaly_count = 0;
+                details.high_severity_count = 0;
+                details.processing_seconds = 80;
+              }
+            }
+
+            // Broadcast to dashboard SSE
+            let dashboardEvType = "PROGRESS_UPDATE";
+            if (status === "QUEUED") dashboardEvType = "JOB_CREATED";
+            else if (status === "RUNNING" && progress === 20) dashboardEvType = "JOB_STARTED";
+            else if (status === "COMPLETED") dashboardEvType = "JOB_COMPLETED";
+            else if (status === "FAILED") dashboardEvType = "JOB_FAILED";
+
+            const dashboardActivityEvent = {
+              id: randomUUID(),
+              event_type: dashboardEvType,
+              document_id: job.document_id,
+              job_id: jobId,
+              filename: job.filename,
+              timestamp: new Date().toISOString(),
+              details: {
+                stage,
+                progress,
+                error_code: error?.code,
+                error_message: error?.message,
+                decision: status === "COMPLETED" ? "SUBSCRIBE" : undefined,
+                confidence: status === "COMPLETED" ? 0.88 : undefined
+              }
+            };
+
+            if (status !== "RUNNING" || progress === 20 || progress === 90) {
+              mockActivities.unshift(dashboardActivityEvent);
+            }
+            
+            broadcastDashboardEvent(dashboardEvType.toLowerCase(), dashboardActivityEvent);
+
+            // Broadcast updated stats
+            const totalDocs = documents.size;
+            let doneCount = 0;
+            let failedCount = 0;
+            let processingCount = 0;
+            let buyCount = 0;
+            
+            for (const d of documents.values()) {
+              if (d.status === "COMPLETED") doneCount++;
+              else if (d.status === "FAILED") failedCount++;
+              else processingCount++;
+            }
+            for (const det of mockDocDetails.values()) {
+              if (det.decision === "SUBSCRIBE") buyCount++;
+            }
+
+            broadcastDashboardEvent("stats", {
+              total_documents: totalDocs,
+              done_count: doneCount,
+              failed_count: failedCount,
+              processing_count: processingCount,
+              failure_rate_pct: totalDocs > 0 ? (failedCount / totalDocs) * 100 : 0,
+              avg_processing_seconds: 45,
+              buy_count: buyCount,
+              no_buy_count: doneCount - buyCount,
+              avg_confidence: 0.85,
+              last_refreshed: new Date().toISOString()
+            });
 
             const payload = JSON.stringify({
               job_id: jobId,
@@ -1276,6 +1510,372 @@ const server = Bun.serve({
       } catch (err) {
         return errorResponse("ValidationError", "Invalid JSON payload.", 400);
       }
+    }
+
+    // --- PHASE 5 DASHBOARD MOCK ENDPOINTS ---
+
+    // 1. GET /api/v1/dashboard/stats
+    if (path === "/api/v1/dashboard/stats" && req.method === "GET") {
+      const totalDocs = documents.size;
+      let doneCount = 0;
+      let failedCount = 0;
+      let processingCount = 0;
+      let buyCount = 0;
+      let totalConfidence = 0;
+      let confidenceCount = 0;
+
+      for (const d of documents.values()) {
+        if (d.status === "COMPLETED") doneCount++;
+        else if (d.status === "FAILED") failedCount++;
+        else processingCount++;
+      }
+
+      for (const det of mockDocDetails.values()) {
+        if (det.decision === "SUBSCRIBE") buyCount++;
+        if (det.confidence !== null) {
+          totalConfidence += det.confidence;
+          confidenceCount++;
+        }
+      }
+
+      return successResponse({
+        total_documents: totalDocs,
+        done_count: doneCount,
+        failed_count: failedCount,
+        processing_count: processingCount,
+        failure_rate_pct: totalDocs > 0 ? (failedCount / totalDocs) * 100 : 0,
+        avg_processing_seconds: 45,
+        buy_count: buyCount,
+        no_buy_count: doneCount - buyCount,
+        avg_confidence: confidenceCount > 0 ? totalConfidence / confidenceCount : 0.85,
+        last_refreshed: new Date().toISOString(),
+      });
+    }
+
+    // 2. GET /api/v1/dashboard/documents
+    if (path === "/api/v1/dashboard/documents" && req.method === "GET") {
+      const statusParam = url.searchParams.get("status");
+      const sectorParam = url.searchParams.get("sector");
+      const decisionParam = url.searchParams.get("decision");
+      const fairnessParam = url.searchParams.get("fairness_flag");
+      const searchParam = url.searchParams.get("search");
+      const page = Number(url.searchParams.get("page")) || 1;
+      const pageSize = Number(url.searchParams.get("page_size")) || 20;
+
+      let docList = [];
+      for (const d of documents.values()) {
+        const details = mockDocDetails.get(d.id) || {
+          sector: "Teknologi",
+          decision: "SUBSCRIBE",
+          confidence: 0.85,
+          anomaly_count: 3,
+          high_severity_count: 1,
+          processing_seconds: 55,
+          created_at: new Date().toISOString()
+        };
+
+        docList.push({
+          document_id: d.id,
+          filename: d.filename,
+          status: d.status,
+          sector: details.sector,
+          decision: details.decision,
+          confidence: details.confidence,
+          anomaly_count: details.anomaly_count,
+          high_severity_count: details.high_severity_count,
+          processing_seconds: details.processing_seconds,
+          created_at: details.created_at
+        });
+      }
+
+      // Apply search & filters
+      if (statusParam) {
+        docList = docList.filter(d => d.status === statusParam);
+      }
+      if (sectorParam) {
+        docList = docList.filter(d => d.sector && d.sector.toLowerCase().includes(sectorParam.toLowerCase()));
+      }
+      if (decisionParam) {
+        docList = docList.filter(d => d.decision === decisionParam);
+      }
+      if (searchParam) {
+        docList = docList.filter(d => d.filename.toLowerCase().includes(searchParam.toLowerCase()));
+      }
+
+      // Pagination
+      const totalItems = docList.length;
+      const totalPages = Math.ceil(totalItems / pageSize) || 1;
+      const startIdx = (page - 1) * pageSize;
+      const paginatedDocs = docList.slice(startIdx, startIdx + pageSize);
+
+      return successResponse({
+        documents: paginatedDocs,
+        meta: {
+          page,
+          page_size: pageSize,
+          total_items: totalItems,
+          total_pages: totalPages
+        }
+      });
+    }
+
+    // 3. GET /api/v1/dashboard/activity
+    if (path === "/api/v1/dashboard/activity" && req.method === "GET") {
+      const limit = Number(url.searchParams.get("limit")) || 20;
+      return successResponse({
+        events: mockActivities.slice(0, limit)
+      });
+    }
+
+    // 4. GET /api/v1/dashboard/stream (SSE stream)
+    if (path === "/api/v1/dashboard/stream" && req.method === "GET") {
+      console.log("[Mock Server] Client connected to Dashboard SSE stream");
+      const encoder = new TextEncoder();
+      let clientController: any = null;
+      
+      const stream = new ReadableStream({
+        start(controller) {
+          clientController = controller;
+          dashboardSSEControllers.add(controller);
+          
+          // Immediately push current stats
+          const totalDocs = documents.size;
+          let doneCount = 0;
+          let failedCount = 0;
+          let processingCount = 0;
+          let buyCount = 0;
+          
+          for (const d of documents.values()) {
+            if (d.status === "COMPLETED") doneCount++;
+            else if (d.status === "FAILED") failedCount++;
+            else processingCount++;
+          }
+          for (const det of mockDocDetails.values()) {
+            if (det.decision === "SUBSCRIBE") buyCount++;
+          }
+
+          const initialStats = {
+            total_documents: totalDocs,
+            done_count: doneCount,
+            failed_count: failedCount,
+            processing_count: processingCount,
+            failure_rate_pct: totalDocs > 0 ? (failedCount / totalDocs) * 100 : 0,
+            avg_processing_seconds: 45,
+            buy_count: buyCount,
+            no_buy_count: doneCount - buyCount,
+            avg_confidence: 0.85,
+            last_refreshed: new Date().toISOString()
+          };
+
+          const payload = JSON.stringify({ event_type: "stats", data: initialStats });
+          try {
+            controller.enqueue(encoder.encode(`data: ${payload}\n\n`));
+          } catch (e) {}
+        },
+        cancel() {
+          if (clientController) {
+            dashboardSSEControllers.delete(clientController);
+          }
+          console.log("[Mock Server] Dashboard SSE stream client disconnected");
+        }
+      });
+
+      return new Response(stream, {
+        headers: {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+          "Connection": "keep-alive",
+          "Access-Control-Allow-Origin": "*",
+        }
+      });
+    }
+
+    // 5. POST /api/v1/dashboard/jobs/{id}/retry
+    if (path.startsWith("/api/v1/dashboard/jobs/") && path.endsWith("/retry") && req.method === "POST") {
+      const parts = path.split("/");
+      const jobId = parts[parts.length - 2];
+      const oldJob = activeJobs.get(jobId);
+
+      if (!oldJob) {
+        return errorResponse("NotFoundError", "Job not found.", 404);
+      }
+
+      const newJobId = randomUUID();
+      const docId = oldJob.document_id;
+      const cleanFilename = oldJob.filename.replace(/fail/gi, "fixed");
+
+      const newJob: MockJobState = {
+        id: newJobId,
+        document_id: docId,
+        status: "QUEUED",
+        stage: "PARSE",
+        progress: 0,
+        error: null,
+        filename: cleanFilename,
+      };
+
+      activeJobs.set(newJobId, newJob);
+
+      const doc = documents.get(docId);
+      if (doc) {
+        doc.status = "QUEUED";
+        doc.filename = cleanFilename;
+      }
+
+      console.log(`[Mock Server] Dashboard Job retry accepted. Old Job ID: ${jobId} -> New Job ID: ${newJobId}`);
+
+      const retryEv = {
+        id: randomUUID(),
+        event_type: "JOB_RETRIED" as const,
+        document_id: docId,
+        job_id: newJobId,
+        filename: cleanFilename,
+        timestamp: new Date().toISOString(),
+        details: {
+          stage: "PARSE" as const,
+          progress: 0
+        }
+      };
+      mockActivities.unshift(retryEv);
+      broadcastDashboardEvent("job_retried", retryEv);
+
+      setTimeout(async () => {
+        const steps = [
+          { status: "RUNNING" as const, stage: "PARSE" as const, progress: 20, delay: 1000 },
+          { status: "RUNNING" as const, stage: "EXTRACT_PROFILE" as const, progress: 50, delay: 1000 },
+          { status: "RUNNING" as const, stage: "EXTRACT_IPO" as const, progress: 80, delay: 1000 },
+          { status: "COMPLETED" as const, stage: "COMPLETED" as const, progress: 100, delay: 1000 },
+        ];
+
+        for (const step of steps) {
+          await new Promise(resolve => setTimeout(resolve, step.delay));
+          newJob.status = step.status;
+          newJob.stage = step.stage;
+          newJob.progress = step.progress;
+
+          if (doc) doc.status = step.status === "RUNNING" ? "PROCESSING" : step.status;
+
+          const details = mockDocDetails.get(docId);
+          if (details) {
+            details.created_at = new Date().toISOString();
+            if (step.status === "COMPLETED") {
+              details.sector = "Teknologi";
+              details.decision = "SUBSCRIBE";
+              details.confidence = 0.88;
+              details.anomaly_count = 2;
+              details.processing_seconds = 45;
+            }
+          }
+
+          let dashboardEvType = "PROGRESS_UPDATE";
+          if (step.status === "RUNNING" && step.progress === 20) dashboardEvType = "JOB_STARTED";
+          else if (step.status === "COMPLETED") dashboardEvType = "JOB_COMPLETED";
+
+          const dashboardActivityEvent = {
+            id: randomUUID(),
+            event_type: dashboardEvType,
+            document_id: docId,
+            job_id: newJobId,
+            filename: cleanFilename,
+            timestamp: new Date().toISOString(),
+            details: {
+              stage: step.stage,
+              progress: step.progress,
+              decision: step.status === "COMPLETED" ? "SUBSCRIBE" : undefined,
+              confidence: step.status === "COMPLETED" ? 0.88 : undefined
+            }
+          };
+
+          if (step.status !== "RUNNING" || step.progress === 20) {
+            mockActivities.unshift(dashboardActivityEvent);
+          }
+          broadcastDashboardEvent(dashboardEvType.toLowerCase(), dashboardActivityEvent);
+        }
+      }, 100);
+
+      return successResponse({
+        document_id: docId,
+        job_id: newJobId,
+        status: "QUEUED",
+        message: "Retry initiated. Ingestion pipeline restarted.",
+      }, 202);
+    }
+
+    // 6. GET /api/v1/documents/{id}/overview
+    if (path.startsWith("/api/v1/documents/") && path.endsWith("/overview") && req.method === "GET") {
+      const parts = path.split("/");
+      const docId = parts[parts.length - 2];
+      const doc = documents.get(docId);
+
+      if (!doc) {
+        return errorResponse("NotFoundError", "Document not found.", 404);
+      }
+
+      const details = mockDocDetails.get(docId) || {
+        sector: "Teknologi",
+        decision: "SUBSCRIBE",
+        confidence: 0.85,
+        anomaly_count: 3,
+        high_severity_count: 1,
+        processing_seconds: 55,
+        created_at: new Date().toISOString()
+      };
+
+      return successResponse({
+        document_id: docId,
+        filename: doc.filename,
+        status: doc.status,
+        company: {
+          name: doc.filename.replace("Prospectus_", "").replace("_Tbk.pdf", " Tbk"),
+          sector: details.sector
+        },
+        ipo: {
+          offering_price: 850,
+          shares_offered: 1500000000
+        },
+        valuation: {
+          per: 14.44,
+          pbv: 3.2,
+          market_cap: 6500000000000
+        },
+        recommendation: {
+          decision: details.decision,
+          confidence: details.confidence
+        },
+        top_anomalies: [
+          { category: "FINANCIAL_DISCREPANCY", severity: "HIGH" },
+          { category: "RELATED_PARTY", severity: "MEDIUM" }
+        ],
+        processing: {
+          seconds: details.processing_seconds
+        }
+      });
+    }
+
+    // 7. GET /api/v1/documents/{id}/export
+    if (path.startsWith("/api/v1/documents/") && path.endsWith("/export") && req.method === "GET") {
+      const parts = path.split("/");
+      const docId = parts[parts.length - 2];
+      const format = url.searchParams.get("format") || "json";
+      const doc = documents.get(docId);
+
+      if (!doc) {
+        return errorResponse("NotFoundError", "Document not found.", 404);
+      }
+
+      if (doc.status !== "COMPLETED") {
+        return errorResponse("ConflictError", "Analisis belum selesai. Tidak dapat mengekspor laporan.", 409);
+      }
+
+      const base64Content = format === "json" 
+        ? btoa(JSON.stringify({ document_id: docId, filename: doc.filename, status: doc.status, report: "Mocked Full Report Content" }))
+        : btoa("MOCK PDF CONTENT LINES GO HERE");
+
+      return successResponse({
+        format,
+        filename: `${doc.filename.replace(".pdf", "")}_report.${format}`,
+        content: base64Content
+      });
     }
 
     return errorResponse("NotFoundError", "Endpoint not found.", 404);

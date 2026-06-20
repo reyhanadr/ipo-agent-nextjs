@@ -53,3 +53,45 @@ export function parseSSELines(chunk: string, buffer: { value: string }): JobStre
   
   return events;
 }
+
+/**
+ * Memproses chunk string dari SSE stream khusus dashboard, membaginya per baris,
+ * dan mengekstrak objek event dari baris yang berawalan "data:".
+ * 
+ * @param chunk String chunk baru dari stream reader
+ * @param buffer Objek pembungkus string untuk menyimpan baris parsial yang belum lengkap
+ * @returns Array event yang berhasil di-parse
+ */
+export function parseDashboardSSELines(chunk: string, buffer: { value: string }): any[] {
+  buffer.value += chunk;
+  
+  const lines = buffer.value.split(/\r?\n/);
+  buffer.value = lines.pop() || "";
+  
+  const events: any[] = [];
+  
+  for (const line of lines) {
+    const trimmed = line.trim();
+    
+    if (!trimmed || trimmed.startsWith(":")) {
+      continue;
+    }
+    
+    if (trimmed.startsWith("data:")) {
+      const payload = trimmed.slice(5).trim();
+      if (!payload) continue;
+      
+      try {
+        const parsed = JSON.parse(payload);
+        if (parsed && typeof parsed === "object") {
+          events.push(parsed);
+        }
+      } catch (err) {
+        console.error("Gagal melakukan parse payload SSE JSON dashboard:", payload, err);
+      }
+    }
+  }
+  
+  return events;
+}
+

@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
+// Ensure this route is never statically optimized — required for SSE streaming & dynamic proxy
+export const dynamic = "force-dynamic";
+
 const API_BASE = process.env.IPO_API_BASE;
 const API_KEY = process.env.IPO_API_KEY;
 

@@ -428,3 +428,154 @@ export const ChatMessageSchema = z.object({
   createdAt: z.string(),
 });
 export type ChatMessage = z.infer<typeof ChatMessageSchema>;
+
+// --- PHASE 5 DASHBOARD SCHEMAS & TYPES ---
+
+export const DashboardStatsSchema = z.object({
+  total_documents: z.number().int(),
+  done_count: z.number().int(),
+  failed_count: z.number().int(),
+  processing_count: z.number().int(),
+  failure_rate_pct: z.number().nullable(),
+  avg_processing_seconds: z.number().nullable(),
+  buy_count: z.number().int().nullable(),
+  no_buy_count: z.number().int().nullable(),
+  avg_confidence: z.number().nullable(),
+  last_refreshed: z.string().nullable(),
+});
+
+export type DashboardStats = z.infer<typeof DashboardStatsSchema>;
+
+export const DashboardDocumentItemSchema = z.object({
+  document_id: z.string().uuid(),
+  filename: z.string(),
+  status: IngestionStatusSchema,
+  sector: z.string().nullable(),
+  decision: InvestmentDecisionSchema.nullable(),
+  confidence: z.number().nullable(),
+  anomaly_count: z.number().int(),
+  high_severity_count: z.number().int(),
+  processing_seconds: z.number().nullable(),
+  created_at: z.string().datetime(),
+});
+
+export type DashboardDocumentItem = z.infer<typeof DashboardDocumentItemSchema>;
+
+export const PaginationMetaSchema = z.object({
+  page: z.number().int(),
+  page_size: z.number().int(),
+  total_items: z.number().int(),
+  total_pages: z.number().int(),
+});
+
+export type PaginationMeta = z.infer<typeof PaginationMetaSchema>;
+
+export const DashboardDocumentsResponseSchema = z.object({
+  documents: z.array(DashboardDocumentItemSchema),
+  meta: PaginationMetaSchema,
+});
+
+export type DashboardDocumentsResponse = z.infer<typeof DashboardDocumentsResponseSchema>;
+
+export const ActivityEventTypeSchema = z.enum([
+  "JOB_CREATED",
+  "JOB_STARTED",
+  "PROGRESS_UPDATE",
+  "JOB_COMPLETED",
+  "JOB_FAILED",
+  "JOB_RETRIED",
+  "DOCUMENT_UPLOADED",
+]);
+
+export type ActivityEventType = z.infer<typeof ActivityEventTypeSchema>;
+
+export const ActivityEventSchema = z.object({
+  id: z.string().uuid().optional(),
+  event_type: ActivityEventTypeSchema,
+  document_id: z.string().uuid(),
+  job_id: z.string().uuid().optional().nullable(),
+  filename: z.string(),
+  timestamp: z.string().datetime(),
+  details: z.object({
+    stage: JobStageSchema.optional().nullable(),
+    progress: z.number().optional().nullable(),
+    error_code: z.string().optional().nullable(),
+    error_message: z.string().optional().nullable(),
+    decision: InvestmentDecisionSchema.optional().nullable(),
+    confidence: z.number().optional().nullable(),
+    file_size_bytes: z.number().optional().nullable(),
+  }).optional().nullable(),
+});
+
+export type ActivityEvent = z.infer<typeof ActivityEventSchema>;
+
+export const DashboardStreamEventSchema = z.object({
+  event_type: z.enum([
+    "stats",
+    "job_created",
+    "job_started",
+    "progress_update",
+    "job_completed",
+    "job_failed",
+    "job_retried",
+    "document_uploaded",
+  ]),
+  data: z.any(), // Since data can shape dynamically, let's keep it generic/flexible
+});
+
+export type DashboardStreamEvent = z.infer<typeof DashboardStreamEventSchema>;
+
+export const DocumentOverviewSchema = z.object({
+  document_id: z.string().uuid(),
+  filename: z.string(),
+  status: IngestionStatusSchema,
+  company: z.object({
+    name: z.string().nullable(),
+    sector: z.string().nullable(),
+  }).nullable(),
+  ipo: z.object({
+    offering_price: z.number().nullable(),
+    shares_offered: z.number().int().nullable(),
+  }).nullable(),
+  valuation: z.object({
+    per: z.number().nullable(),
+    pbv: z.number().nullable(),
+    market_cap: z.number().nullable(),
+  }).nullable(),
+  recommendation: z.object({
+    decision: InvestmentDecisionSchema.nullable(),
+    confidence: z.number().nullable(),
+  }).nullable(),
+  top_anomalies: z.array(z.object({
+    category: z.string(),
+    severity: AnomalySeveritySchema,
+  })).nullable(),
+  processing: z.object({
+    seconds: z.number().nullable(),
+  }).nullable(),
+});
+
+export type DocumentOverviewData = z.infer<typeof DocumentOverviewSchema>;
+
+export interface DocTableFilters {
+  status?: string;
+  sector?: string;
+  decision?: string;
+  fairness_flag?: string;
+  search?: string;
+  date_from?: string;
+  date_to?: string;
+  sort_by: string;          // default: "created_at"
+  sort_dir: "asc" | "desc"; // default: "desc"
+  page: number;             // default: 1
+  page_size: number;        // default: 20;
+}
+
+export const ExportResponseSchema = z.object({
+  format: z.enum(["json", "pdf"]),
+  filename: z.string(),
+  content: z.string(),
+});
+
+export type ExportResponse = z.infer<typeof ExportResponseSchema>;
+

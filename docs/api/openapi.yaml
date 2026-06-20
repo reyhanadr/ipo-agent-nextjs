@@ -29,6 +29,12 @@ tags:
     description: PDF prospectus upload and document management
   - name: Jobs
     description: Background extraction job tracking
+  - name: Dashboard
+    description: Pipeline monitoring, document listing, activity feed, and real-time SSE updates
+  - name: Analytics
+    description: Cross-document analytics, sector distribution, valuation benchmarks, anomaly patterns, and comparison
+  - name: Chat
+    description: Multi-turn grounded RAG chat sessions per prospectus document with SSE streaming
 security:
   - BearerAuth: []
 paths:
@@ -4581,6 +4587,612 @@ paths:
           type: string
           format: uuid
           example: 660e8400-e29b-41d4-a716-446655440001
+  # ========== Phase 6 — Dashboard ==========
+  /dashboard/stats:
+    get:
+      tags:
+        - Dashboard
+      summary: Get dashboard statistics
+      description: Returns system-wide snapshot statistics from materialized view.
+      operationId: getDashboardStats
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardStatsEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dashboard/documents:
+    get:
+      tags:
+        - Dashboard
+      summary: List documents with filters
+      description: Paginated document list with status, sector, decision, date range filters.
+      operationId: listDashboardDocuments
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+          description: Filter by status (DONE|FAILED|QUEUED|PARSING|EXTRACTING)
+        - name: sector
+          in: query
+          schema:
+            type: string
+          description: Filter by sector (partial match)
+        - name: decision
+          in: query
+          schema:
+            type: string
+          description: Filter by decision (BUY|NO_BUY|HOLD)
+        - name: fairness_flag
+          in: query
+          schema:
+            type: string
+          description: Filter by fairness flag (IN_RANGE|BELOW|ABOVE)
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Full-text search on filename
+        - name: date_from
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Filter created_at >= (ISO date)
+        - name: date_to
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Filter created_at <= (ISO date)
+        - name: sort_by
+          in: query
+          schema:
+            type: string
+            default: created_at
+          description: Sort column (created_at|processing_seconds|confidence|per|pbv)
+        - name: sort_dir
+          in: query
+          schema:
+            type: string
+            default: desc
+          description: Sort direction (asc|desc)
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+          description: Page number (1-indexed)
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            default: 20
+          description: Items per page (max 100)
+      responses:
+        '200':
+          description: Paginated document list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardDocumentListEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dashboard/activity:
+    get:
+      tags:
+        - Dashboard
+      summary: Get recent activity feed
+      description: Returns N most recent job events.
+      operationId: getActivityFeed
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+          description: Number of events (max 100)
+      responses:
+        '200':
+          description: Activity feed events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityFeedEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /dashboard/stream:
+    get:
+      tags:
+        - Dashboard
+      summary: Stream dashboard events via SSE
+      description: Real-time SSE stream of dashboard events (job status changes, document uploads).
+      operationId: streamDashboardEvents
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: SSE event stream
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /dashboard/jobs/{job_id}/retry:
+    post:
+      tags:
+        - Dashboard
+      summary: Retry a failed job (admin)
+      description: Re-trigger a FAILED extraction job.
+      operationId: retryDashboardJob
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '202':
+          description: Retry accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetryJobEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ========== Phase 6 — Document Explorer Enrichment ==========
+  /documents/{doc_id}/overview:
+    get:
+      tags:
+        - Documents
+      summary: Get rich document overview
+      description: Returns an aggregated summary card across all domains (company, IPO, valuation, recommendation, anomalies).
+      operationId: getDocumentOverview
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+      responses:
+        '200':
+          description: Document overview summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentOverviewEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /documents/{doc_id}/export:
+    get:
+      tags:
+        - Documents
+      summary: Export document report
+      description: Export document analysis as JSON or PDF.
+      operationId: exportDocument
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+        - name: format
+          in: query
+          schema:
+            type: string
+            default: json
+            enum:
+              - json
+              - pdf
+          description: Export format
+      responses:
+        '200':
+          description: Exported document data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Document not yet processed
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ========== Phase 6 — Cross-Document Analytics ==========
+  /analytics/summary:
+    get:
+      tags:
+        - Analytics
+      summary: Get analytics summary
+      description: Global system summary with top insights.
+      operationId: getAnalyticsSummary
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Analytics summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsSummaryEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /analytics/sectors:
+    get:
+      tags:
+        - Analytics
+      summary: Get sector distribution
+      description: Document distribution per sector with average valuation metrics.
+      operationId: getSectorStats
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: min_count
+          in: query
+          schema:
+            type: integer
+            default: 2
+          description: Minimum documents per sector
+      responses:
+        '200':
+          description: Sector statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SectorStatsEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /analytics/compare:
+    get:
+      tags:
+        - Analytics
+      summary: Compare documents side-by-side
+      description: Compare 2-5 documents by key metrics.
+      operationId: compareDocuments
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Comma-separated document UUIDs (min 2, max 5)
+      responses:
+        '200':
+          description: Side-by-side comparison
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompareEnvelope'
+        '400':
+          description: Invalid IDs or count
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /analytics/valuation-benchmarks:
+    get:
+      tags:
+        - Analytics
+      summary: Get valuation benchmarks
+      description: Distribution statistics for PER, PBV, DER across all done documents.
+      operationId: getValuationBenchmarks
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Valuation benchmark statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValuationBenchmarksEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /analytics/anomaly-patterns:
+    get:
+      tags:
+        - Analytics
+      summary: Get anomaly patterns
+      description: Anomaly frequency by category and severity across all documents.
+      operationId: getAnomalyPatterns
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Anomaly patterns
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnomalyPatternsEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /analytics/timeline:
+    get:
+      tags:
+        - Analytics
+      summary: Get processing timeline
+      description: Document processing counts grouped by interval (day/week/month).
+      operationId: getAnalyticsTimeline
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: interval
+          in: query
+          schema:
+            type: string
+            default: week
+            enum:
+              - day
+              - week
+              - month
+          description: Aggregation interval
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Filter from date (ISO)
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Filter to date (ISO)
+      responses:
+        '200':
+          description: Timeline series
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /analytics/fairness:
+    get:
+      tags:
+        - Analytics
+      summary: Get fairness distribution
+      description: Distribution of fairness_flag across all done documents.
+      operationId: getFairnessDistribution
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Fairness distribution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FairnessDistributionEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ========== Phase 6 — RAG Chat ==========
+  /documents/{doc_id}/sessions:
+    post:
+      tags:
+        - Chat
+      summary: Create a chat session
+      description: Create a new multi-turn RAG chat session for a processed document.
+      operationId: createChatSession
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user_ref:
+                  type: string
+                  description: Optional user identifier
+            example:
+              user_ref: anonymous_user
+      responses:
+        '201':
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCreatedEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Document not ready (no chunks or not DONE)
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /documents/{doc_id}/sessions/{sid}:
+    get:
+      tags:
+        - Chat
+      summary: Get chat session with messages
+      description: Retrieve a chat session with paginated message history.
+      operationId: getChatSession
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+        - name: sid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Session UUID
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+          description: Messages per page
+        - name: before
+          in: query
+          schema:
+            type: string
+          description: Cursor message_id for pagination
+      responses:
+        '200':
+          description: Chat session with messages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSessionEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags:
+        - Chat
+      summary: Delete a chat session
+      description: Delete a chat session and all its messages.
+      operationId: deleteChatSession
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+        - name: sid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Session UUID
+      responses:
+        '204':
+          description: Session deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /documents/{doc_id}/sessions/{sid}/messages:
+    post:
+      tags:
+        - Chat
+      summary: Send a message (SSE streaming)
+      description: Send a user message and receive a grounded answer via Server-Sent Events (SSE) token stream.
+      operationId: sendChatMessage
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+        - name: sid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Session UUID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - content
+              properties:
+                content:
+                  type: string
+                  minLength: 1
+                  maxLength: 4096
+                  description: User message
+            example:
+              content: Bagaimana tren revenue 3 tahun terakhir?
+      responses:
+        '200':
+          description: SSE event stream
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          description: Rate limit exceeded
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /documents/{doc_id}/sessions/{sid}/export:
+    get:
+      tags:
+        - Chat
+      summary: Export chat session
+      description: Export chat history as TXT or PDF.
+      operationId: exportChatSession
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+        - name: sid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Session UUID
+        - name: format
+          in: query
+          schema:
+            type: string
+            default: txt
+            enum:
+              - txt
+              - pdf
+          description: Export format
+      responses:
+        '200':
+          description: Chat export
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatExportEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
 components:
   securitySchemes:
     BearerAuth:
@@ -6158,5 +6770,484 @@ components:
             message:
               type: string
               example: Retry initiated. Ingestion pipeline restarted.
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    # ========== Phase 6 — Dashboard Schemas ==========
+    DashboardStats:
+      type: object
+      properties:
+        total_documents:
+          type: integer
+        done_count:
+          type: integer
+        failed_count:
+          type: integer
+        processing_count:
+          type: integer
+        failure_rate_pct:
+          type: number
+          nullable: true
+        avg_processing_seconds:
+          type: number
+          nullable: true
+        buy_count:
+          type: integer
+          nullable: true
+        no_buy_count:
+          type: integer
+          nullable: true
+        avg_confidence:
+          type: number
+          nullable: true
+        last_refreshed:
+          type: string
+          nullable: true
+    DashboardStatsEnvelope:
+      type: object
+      required:
+        - status
+        - data
+        - meta
+      properties:
+        status:
+          type: string
+          enum:
+            - success
+        data:
+          $ref: '#/components/schemas/DashboardStats'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    DashboardDocumentItem:
+      type: object
+      properties:
+        document_id:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        status:
+          type: string
+        sector:
+          type: string
+          nullable: true
+        sub_sector:
+          type: string
+          nullable: true
+        offering_price:
+          type: number
+          nullable: true
+        fairness_flag:
+          type: string
+          nullable: true
+        decision:
+          type: string
+          nullable: true
+        confidence:
+          type: number
+          nullable: true
+        anomaly_count:
+          type: integer
+          nullable: true
+        high_severity_count:
+          type: integer
+          nullable: true
+        processing_seconds:
+          type: integer
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+    PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_items:
+          type: integer
+        total_pages:
+          type: integer
+    DashboardDocumentListEnvelope:
+      type: object
+      required:
+        - status
+        - data
+        - meta
+      properties:
+        status:
+          type: string
+          enum:
+            - success
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/DashboardDocumentItem'
+            pagination:
+              $ref: '#/components/schemas/PaginationMeta'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    ActivityEvent:
+      type: object
+      properties:
+        event_type:
+          type: string
+        document_id:
+          type: string
+          format: uuid
+          nullable: true
+        job_id:
+          type: string
+          format: uuid
+          nullable: true
+        filename:
+          type: string
+          nullable: true
+        timestamp:
+          type: string
+        details:
+          type: object
+          nullable: true
+    ActivityFeedEnvelope:
+      type: object
+      required:
+        - status
+        - data
+        - meta
+      properties:
+        status:
+          type: string
+          enum:
+            - success
+        data:
+          type: object
+          properties:
+            events:
+              type: array
+              items:
+                $ref: '#/components/schemas/ActivityEvent'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    RetryJobEnvelope:
+      type: object
+      properties:
+        status:
+          type: string
+        data:
+          type: object
+          properties:
+            job_id:
+              type: string
+              format: uuid
+            document_id:
+              type: string
+              format: uuid
+            status:
+              type: string
+
+    # ========== Phase 6 — Document Overview Schema ==========
+    DocumentOverviewEnvelope:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - success
+        data:
+          type: object
+          properties:
+            document_id:
+              type: string
+              format: uuid
+            filename:
+              type: string
+            status:
+              type: string
+            company:
+              type: object
+              nullable: true
+            ipo:
+              type: object
+              nullable: true
+            valuation:
+              type: object
+              nullable: true
+            recommendation:
+              type: object
+              nullable: true
+            top_anomalies:
+              type: array
+              nullable: true
+              items:
+                type: object
+            ownership_snapshot:
+              type: object
+              nullable: true
+            processing:
+              type: object
+              nullable: true
+        meta:
+          $ref: '#/components/schemas/Meta'
+    ExportEnvelope:
+      type: object
+      properties:
+        status:
+          type: string
+        data:
+          type: object
+
+    # ========== Phase 6 — Analytics Schemas ==========
+    AnalyticsSummaryEnvelope:
+      type: object
+      properties:
+        status:
+          type: string
+        data:
+          type: object
+          properties:
+            total_documents:
+              type: integer
+            done_count:
+              type: integer
+            buy_count:
+              type: integer
+              nullable: true
+            no_buy_count:
+              type: integer
+              nullable: true
+            avg_confidence:
+              type: number
+              nullable: true
+            failure_rate_pct:
+              type: number
+              nullable: true
+            most_common_anomaly:
+              type: string
+              nullable: true
+            avg_per:
+              type: number
+              nullable: true
+            avg_pbv:
+              type: number
+              nullable: true
+            top_sectors:
+              type: array
+              nullable: true
+              items:
+                type: string
+            last_refreshed:
+              type: string
+              nullable: true
+        meta:
+          $ref: '#/components/schemas/Meta'
+    SectorStatsEnvelope:
+      type: object
+      properties:
+        status:
+          type: string
+        data:
+          type: object
+          properties:
+            sectors:
+              type: array
+              items:
+                type: object
+        meta:
+          $ref: '#/components/schemas/Meta'
+    CompareEnvelope:
+      type: object
+      properties:
+        status:
+          type: string
+        data:
+          type: object
+          properties:
+            documents:
+              type: array
+              items:
+                type: object
+            comparison_dimensions:
+              type: array
+              items:
+                type: string
+        meta:
+          $ref: '#/components/schemas/Meta'
+    ValuationBenchmarksEnvelope:
+      type: object
+      properties:
+        status:
+          type: string
+        data:
+          type: object
+          properties:
+            per:
+              type: object
+              nullable: true
+            pbv:
+              type: object
+              nullable: true
+            der:
+              type: object
+              nullable: true
+            sample_size:
+              type: integer
+        meta:
+          $ref: '#/components/schemas/Meta'
+    AnomalyPatternsEnvelope:
+      type: object
+      properties:
+        status:
+          type: string
+        data:
+          type: object
+          properties:
+            total_anomalies:
+              type: integer
+            by_category:
+              type: array
+              items:
+                type: object
+            documents_with_any_anomaly:
+              type: integer
+              nullable: true
+            documents_with_high_severity:
+              type: integer
+              nullable: true
+        meta:
+          $ref: '#/components/schemas/Meta'
+    TimelineEnvelope:
+      type: object
+      properties:
+        status:
+          type: string
+        data:
+          type: object
+          properties:
+            interval:
+              type: string
+            series:
+              type: array
+              items:
+                type: object
+        meta:
+          $ref: '#/components/schemas/Meta'
+    FairnessDistributionEnvelope:
+      type: object
+      properties:
+        status:
+          type: string
+        data:
+          type: object
+          properties:
+            total_with_data:
+              type: integer
+            distribution:
+              type: object
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    # ========== Phase 6 — Chat Schemas ==========
+    ChatSessionItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        document_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          nullable: true
+        message_count:
+          type: integer
+        last_active_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    ChatMessageItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+        content:
+          type: string
+        citations:
+          type: array
+          nullable: true
+          items:
+            type: object
+        created_at:
+          type: string
+          format: date-time
+    SessionCreatedEnvelope:
+      type: object
+      properties:
+        status:
+          type: string
+        data:
+          type: object
+          properties:
+            session_id:
+              type: string
+              format: uuid
+            document_id:
+              type: string
+              format: uuid
+            created_at:
+              type: string
+              format: date-time
+        meta:
+          $ref: '#/components/schemas/Meta'
+    ChatSessionEnvelope:
+      type: object
+      properties:
+        status:
+          type: string
+        data:
+          type: object
+          properties:
+            session_id:
+              type: string
+              format: uuid
+            document_id:
+              type: string
+              format: uuid
+            title:
+              type: string
+              nullable: true
+            message_count:
+              type: integer
+            messages:
+              type: array
+              items:
+                $ref: '#/components/schemas/ChatMessageItem'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    ChatExportEnvelope:
+      type: object
+      properties:
+        status:
+          type: string
+        data:
+          type: object
+          properties:
+            session_id:
+              type: string
+              format: uuid
+            format:
+              type: string
+            content:
+              type: string
         meta:
           $ref: '#/components/schemas/Meta'
