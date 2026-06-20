@@ -6,6 +6,8 @@ import { useTranslation } from "@/lib/stores/language.store";
 import { useAnomalies } from "@/lib/hooks/use-anomalies";
 import { useRecommendation } from "@/lib/hooks/use-recommendation";
 import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 // Import Select components for Mobile Navigation
 import {
@@ -42,6 +44,7 @@ import {
   AlertTriangle,
   ShieldCheck,
   FileText,
+  MessageSquare,
 } from "lucide-react";
 
 interface AnalysisDashboardProps {
@@ -220,10 +223,16 @@ export function AnalysisDashboard({ documentId }: AnalysisDashboardProps) {
   return (
     <div className="space-y-6">
       {/* 1. Mobile Dropdown Navigation (visible only on small screens) */}
-      <div className="md:hidden w-full flex flex-col gap-2 p-4 bg-card/60 backdrop-blur-md border border-border/40 rounded-2xl shadow-sm no-print">
-        <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider font-mono">
-          Navigasi Analisis
-        </label>
+      <div className="md:hidden w-full flex flex-col gap-2.5 p-4 bg-card/60 backdrop-blur-md border border-border/40 rounded-2xl shadow-sm no-print">
+        <div className="flex items-center justify-between">
+          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider font-mono">
+            Navigasi Analisis
+          </label>
+          <Link href={`/documents/${documentId}/ask`} className="text-[11px] font-bold text-secondary flex items-center gap-1 cursor-pointer">
+            <MessageSquare className="h-3.5 w-3.5" />
+            <span>Tanya Dokumen (RAG)</span>
+          </Link>
+        </div>
         <Select value={activeTab} onValueChange={handleTabChange}>
           <SelectTrigger className="w-full h-10 border-border/40 bg-background/50 hover:bg-muted/10 font-medium text-xs rounded-xl flex items-center justify-between px-3">
             <SelectValue>
@@ -268,13 +277,21 @@ export function AnalysisDashboard({ documentId }: AnalysisDashboardProps) {
         <div className="hidden md:block w-full md:w-64 lg:w-72 shrink-0 md:sticky md:top-20 z-20 no-print">
           <div className="rounded-2xl border border-border/40 bg-card/65 backdrop-blur-md p-4.5 space-y-4 shadow-sm">
             {/* Header branding in sidebar */}
-            <div className="px-2 py-1 border-b border-border/20 pb-3.5">
-              <h3 className="text-sm font-extrabold text-foreground font-heading tracking-wide">
-                Analisis Prospektus
-              </h3>
-              <p className="text-[10px] text-muted-foreground font-mono mt-0.5">
-                Multi-Agent AI Analysis Engine
-              </p>
+            <div className="px-2 py-1 border-b border-border/20 pb-3.5 space-y-3">
+              <div>
+                <h3 className="text-sm font-extrabold text-foreground font-heading tracking-wide">
+                  Analisis Prospektus
+                </h3>
+                <p className="text-[10px] text-muted-foreground font-mono mt-0.5">
+                  Multi-Agent AI Analysis Engine
+                </p>
+              </div>
+              <Link href={`/documents/${documentId}/ask`} passHref>
+                <Button className="w-full text-xs bg-secondary hover:bg-secondary/90 text-secondary-foreground flex items-center justify-center gap-2 cursor-pointer font-bold h-9 rounded-xl shadow-sm">
+                  <MessageSquare className="h-4 w-4" />
+                  <span>Tanya Dokumen (RAG)</span>
+                </Button>
+              </Link>
             </div>
 
             {/* Sidebar list items */}

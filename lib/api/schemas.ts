@@ -398,3 +398,33 @@ export const FullReportResponseSchema = z.object({
 
 export type FullReportResponse = z.infer<typeof FullReportResponseSchema>;
 
+// Phase 4 — RAG Chat
+export const CitationSchema = z.object({
+  source: z.string(),
+  page: z.number().nullable(),
+  content_snippet: z.string(),
+}).passthrough(); // tolerant: ignores extra fields like `distance`
+export type Citation = z.infer<typeof CitationSchema>;
+
+export const AskQuestionRequestSchema = z.object({
+  question: z.string().min(3, "Minimal 3 karakter").max(1000, "Maksimal 1000 karakter"),
+});
+export type AskQuestionRequest = z.infer<typeof AskQuestionRequestSchema>;
+
+export const AskQuestionResponseSchema = z.object({
+  answer: z.string(),
+  citations: z.array(CitationSchema),
+});
+export type AskQuestionResponse = z.infer<typeof AskQuestionResponseSchema>;
+
+export const ChatMessageRoleSchema = z.enum(["user", "assistant"]);
+export const ChatMessageStatusSchema = z.enum(["complete", "streaming", "error"]);
+export const ChatMessageSchema = z.object({
+  id: z.string(),
+  role: ChatMessageRoleSchema,
+  content: z.string(),
+  citations: z.array(CitationSchema).optional(),
+  status: ChatMessageStatusSchema.default("complete"),
+  createdAt: z.string(),
+});
+export type ChatMessage = z.infer<typeof ChatMessageSchema>;

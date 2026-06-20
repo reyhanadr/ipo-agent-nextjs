@@ -217,6 +217,63 @@ const server = Bun.serve({
       });
     }
 
+    // POST /api/v1/documents/{id}/ask
+    if (path.startsWith("/api/v1/documents/") && path.endsWith("/ask") && req.method === "POST") {
+      const parts = path.split("/");
+      const docId = parts[parts.length - 2];
+      const doc = documents.get(docId);
+
+      if (!doc) {
+        return errorResponse("NotFoundError", "Document not found.", 404);
+      }
+
+      try {
+        const body = await req.json();
+        const question = body?.question;
+
+        if (!question || typeof question !== "string" || question.length < 3 || question.length > 1000) {
+          return errorResponse("ValidationError", "Question must be between 3 and 1000 characters.", 400);
+        }
+
+        console.log(`[Mock Server] Received question for document ${docId}: "${question}"`);
+
+        // Generate response based on some simple mock logic or general template
+        let answer = "";
+        const lowerQuestion = question.toLowerCase();
+
+        if (lowerQuestion.includes("saham") || lowerQuestion.includes("ditawarkan") || lowerQuestion.includes("shares")) {
+          answer = `Berdasarkan prospektus **${doc.filename}**, jumlah saham yang ditawarkan dalam Penawaran Umum Perdana ini adalah sebanyak **1.500.000.000 (satu miliar lima ratus juta) saham baru**. Jumlah tersebut setara dengan **20,0% (dua puluh persen)** dari total modal yang ditempatkan dan disetor penuh setelah terlaksananya IPO.`;
+        } else if (lowerQuestion.includes("sektor") || lowerQuestion.includes("industri") || lowerQuestion.includes("bidang")) {
+          answer = `Perusahaan **${doc.filename.replace(".pdf", "")}** menjalankan bisnis utamanya di bidang **Sektor Teknologi** dengan klasifikasi sub-sektor **Aplikasi & Jasa Internet**. Perseroan memiliki pilar bisnis utama berupa pengembangan platform enterprise, jasa integrasi system digital, serta penyediaan infrastruktur cloud terpadu.`;
+        } else if (lowerQuestion.includes("dana") || lowerQuestion.includes("alokasi") || lowerQuestion.includes("penggunaan")) {
+          answer = `Rencana penggunaan seluruh dana bersih yang diperoleh dari hasil Penawaran Umum Perdana Saham ini setelah dikurangi biaya emisi adalah:\n\n1. **Sekitar 60,0%** dialokasikan untuk membiayai belanja modal belanja ekspansi fisik, terutama pembangunan pusat data (data center) tier-3.\n2. **Sekitar 30,0%** akan dialokasikan untuk riset & pengembangan produk kecerdasan buatan (*AI-powered solutions*).\n3. **Sisanya (10,0%)** akan dimanfaatkan untuk penambahan modal kerja operasional Perseroan.`;
+        } else {
+          answer = `Terima kasih atas pertanyaan Anda tentang prospektus **${doc.filename}**. Melalui hasil ekstraksi kami, Perseroan menunjukkan struktur pertumbuhan pendapatan yang kuat di sektor teknologi, diimbangi dengan risiko-risiko fundamental seperti fluktuasi pasar dan ketergantungan pada vendor pihak ketiga.\n\nApakah ada detail spesifik lain yang ingin Anda gali lebih dalam, seperti rincian evaluasi metrics (PER/PBV), pemegang saham mayoritas, atau transaksi afiliasi?`;
+        }
+
+        const citations = [
+          {
+            source: doc.filename,
+            page: 12,
+            content_snippet: `Perseroan menawarkan sejumlah sebanyak-banyaknya 1.500.000.000 saham baru kepada masyarakat dengan nilai nominal Rp100 per saham.`,
+          },
+          {
+            source: doc.filename,
+            page: 45,
+            content_snippet: `Seluruh dana yang diperoleh dari hasil Penawaran Umum Perdana Saham ini, setelah dikurangi biaya-biaya emisi, akan digunakan sekitar 60% untuk belanja modal pembangunan pusat data baru.`,
+          }
+        ];
+
+        return successResponse({
+          answer,
+          citations,
+        });
+      } catch (err) {
+        console.error("[Mock Server] AskError:", err);
+        return errorResponse("AskError", `Gagal memproses pertanyaan: ${String(err)}`, 500);
+      }
+    }
+
     // 4. GET /api/v1/jobs/{id}
     if (path.startsWith("/api/v1/jobs/") && path.split("/").length === 5 && req.method === "GET") {
       const parts = path.split("/");
