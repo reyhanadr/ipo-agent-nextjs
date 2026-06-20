@@ -1,0 +1,400 @@
+import { z } from "zod";
+
+// Base processing status enum
+export const IngestionStatusSchema = z.enum([
+  "QUEUED",
+  "PARSING",
+  "PROCESSING",
+  "COMPLETED",
+  "FAILED",
+]);
+
+export type IngestionStatus = z.infer<typeof IngestionStatusSchema>;
+
+// Document Schema
+export const DocumentSchema = z.object({
+  id: z.string().uuid(),
+  filename: z.string(),
+  mime_type: z.string(),
+  status: IngestionStatusSchema,
+  page_count: z.number().optional().nullable(),
+  file_hash: z.string().optional().nullable(),
+  created_at: z.string().datetime(),
+  updated_at: z.string().datetime(),
+});
+
+export type Document = z.infer<typeof DocumentSchema>;
+
+// Job Status & Stage schemas matching openapi.yaml
+export const JobStatusSchema = z.enum([
+  "QUEUED",
+  "RUNNING",
+  "COMPLETED",
+  "FAILED",
+]);
+
+export type JobStatus = z.infer<typeof JobStatusSchema>;
+
+export const JobStageSchema = z.enum([
+  "PARSE",
+  "EXTRACT_PROFILE",
+  "EXTRACT_IPO",
+  "COMPLETED",
+]);
+
+export type JobStage = z.infer<typeof JobStageSchema>;
+
+// Job Schema
+export const JobSchema = z.object({
+  id: z.string().uuid(),
+  document_id: z.string().uuid(),
+  status: JobStatusSchema,
+  stage: JobStageSchema.optional().nullable(),
+  progress: z.number().min(0).max(100),
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+    details: z.record(z.string(), z.any()).optional().nullable(),
+  }).optional().nullable(),
+  created_at: z.string().datetime(),
+  updated_at: z.string().datetime(),
+});
+
+export type Job = z.infer<typeof JobSchema>;
+
+// Job Stream Event Schema
+export const JobStreamEventSchema = z.object({
+  job_id: z.string().uuid(),
+  status: JobStatusSchema,
+  stage: JobStageSchema.optional().nullable(),
+  progress: z.number().min(0).max(100),
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+    details: z.record(z.string(), z.any()).optional().nullable(),
+  }).optional().nullable(),
+});
+
+export type JobStreamEvent = z.infer<typeof JobStreamEventSchema>;
+
+// Document Upload Response Data
+export const DocumentUploadResponseDataSchema = z.object({
+  document_id: z.string().uuid(),
+  job_id: z.string().uuid(),
+  status: IngestionStatusSchema,
+  message: z.string(),
+});
+
+export type DocumentUploadResponseData = z.infer<
+  typeof DocumentUploadResponseDataSchema
+>;
+
+// Retry Response Data Schema
+export const RetryResponseDataSchema = z.object({
+  document_id: z.string().uuid(),
+  job_id: z.string().uuid(),
+  status: z.string(),
+  message: z.string(),
+});
+
+export type RetryResponseData = z.infer<typeof RetryResponseDataSchema>;
+
+// --- PHASE 3 SCHEMAS & TYPES ---
+
+// Source Pages Mapping Schema
+export const SourcePagesSchema = z.record(z.string(), z.array(z.number())).optional().nullable();
+
+// 1. Company Profile
+export const CompanyProfileSchema = z.object({
+  id: z.string().uuid(),
+  document_id: z.string().uuid(),
+  exec_summary: z.string().optional().nullable(),
+  business_pillars: z.object({
+    primary: z.array(z.string()),
+    secondary: z.array(z.string()),
+  }),
+  history: z.string().optional().nullable(),
+  source_pages: SourcePagesSchema,
+  created_at: z.string().datetime(),
+});
+
+export type CompanyProfile = z.infer<typeof CompanyProfileSchema>;
+
+// 2. IPO Detail
+export const IPODetailSectorSchema = z.enum(["IN_RANGE", "BELOW", "ABOVE"]);
+export type IPODetailSector = z.infer<typeof IPODetailSectorSchema>;
+
+export const IPODetailSchema = z.object({
+  id: z.string().uuid(),
+  document_id: z.string().uuid(),
+  sector: z.string().optional().nullable(),
+  sub_sector: z.string().optional().nullable(),
+  shares_offered: z.number().optional().nullable(),
+  ownership_sold_pct: z.number().optional().nullable(),
+  fairness_flag: z.enum(["IN_RANGE", "BELOW", "ABOVE"]).optional().nullable(),
+  nominal_price: z.number().optional().nullable(),
+  offering_price: z.number().optional().nullable(),
+  final_price: z.number().optional().nullable(),
+  source_pages: SourcePagesSchema,
+  created_at: z.string().datetime(),
+});
+
+export type IPODetail = z.infer<typeof IPODetailSchema>;
+
+// GET /documents/{id}/result Response Schema
+export const ExtractionResultSchema = z.object({
+  company_profile: CompanyProfileSchema.optional().nullable(),
+  ipo_detail: IPODetailSchema.optional().nullable(),
+});
+
+export type ExtractionResult = z.infer<typeof ExtractionResultSchema>;
+
+// 3. Financial Statement & Fund Allocation
+export const FinancialStatementSchema = z.object({
+  id: z.string().uuid(),
+  document_id: z.string().uuid(),
+  period_label: z.string().optional().nullable(),
+  revenue: z.number().optional().nullable(),
+  gross_profit: z.number().optional().nullable(),
+  net_profit: z.number().optional().nullable(),
+  dividend: z.number().optional().nullable(),
+  currency: z.string().optional().nullable(),
+  source_pages: SourcePagesSchema,
+  created_at: z.string().datetime(),
+});
+
+export type FinancialStatement = z.infer<typeof FinancialStatementSchema>;
+
+export const FundAllocationSchema = z.object({
+  id: z.string().uuid(),
+  document_id: z.string().uuid(),
+  purpose: z.string().optional().nullable(),
+  percentage: z.number().optional().nullable(),
+  nominal: z.number().optional().nullable(),
+  source_pages: SourcePagesSchema,
+  created_at: z.string().datetime(),
+});
+
+export type FundAllocation = z.infer<typeof FundAllocationSchema>;
+
+// GET /documents/{id}/financials Response Schema
+export const FinancialsResponseSchema = z.object({
+  financial_statement: z.array(FinancialStatementSchema),
+  fund_allocation: z.array(FundAllocationSchema),
+});
+
+export type FinancialsResponse = z.infer<typeof FinancialsResponseSchema>;
+
+// 4. Valuation Metrics
+export const ValuationMetricSchema = z.object({
+  id: z.string().uuid(),
+  document_id: z.string().uuid(),
+  market_cap: z.number().optional().nullable(),
+  pbv: z.number().optional().nullable(),
+  per: z.number().optional().nullable(),
+  der: z.number().optional().nullable(),
+  calc_inputs: z.object({
+    equity: z.number(),
+    net_profit: z.number(),
+    total_debt: z.number(),
+    shares_outstanding: z.number(),
+  }),
+  computed_by: z.string().optional().nullable(),
+  source_pages: SourcePagesSchema,
+  created_at: z.string().datetime(),
+});
+
+export type ValuationMetric = z.infer<typeof ValuationMetricSchema>;
+
+// GET /documents/{id}/valuation Response Schema
+export const ValuationResponseSchema = z.object({
+  valuation_metric: ValuationMetricSchema.optional().nullable(),
+});
+
+export type ValuationResponse = z.infer<typeof ValuationResponseSchema>;
+
+// 5. Ownership Structure & Dilution
+export const HolderTypeSchema = z.enum(["CORPORATE", "INDIVIDUAL", "PUBLIC", "INSTITUTION"]);
+export type HolderType = z.infer<typeof HolderTypeSchema>;
+
+export const OwnershipStructureSchema = z.object({
+  id: z.string().uuid(),
+  document_id: z.string().uuid(),
+  snapshot: z.enum(["PRE_IPO", "POST_IPO"]),
+  holder_name: z.string().optional().nullable(),
+  holder_type: HolderTypeSchema.optional().nullable(),
+  share_count: z.number().optional().nullable(),
+  ownership_pct: z.number().optional().nullable(),
+  source_figure: z.string().optional().nullable(),
+  created_at: z.string().datetime(),
+});
+
+export type OwnershipStructure = z.infer<typeof OwnershipStructureSchema>;
+
+export const DilutionAnalysisSchema = z.object({
+  holder_name: z.string(),
+  pre_shares: z.number().optional().nullable(),
+  pre_pct: z.number().optional().nullable(),
+  post_shares: z.number().optional().nullable(),
+  post_pct: z.number().optional().nullable(),
+  dilution_pct: z.number().optional().nullable(),
+});
+
+export type DilutionAnalysis = z.infer<typeof DilutionAnalysisSchema>;
+
+// GET /documents/{id}/ownership Response Schema
+export const OwnershipResponseSchema = z.object({
+  ownership_structure: z.array(OwnershipStructureSchema),
+  dilution_analysis: z.array(DilutionAnalysisSchema),
+});
+
+export type OwnershipResponse = z.infer<typeof OwnershipResponseSchema>;
+
+// 6. Affiliate Information
+export const RelationTypeSchema = z.enum([
+  "PARENT_SUBSIDIARY",
+  "AFFILIATE",
+  "JOINT_VENTURE",
+  "ASSOCIATE",
+  "CONTROLLED_ENTITY",
+]);
+export type RelationType = z.infer<typeof RelationTypeSchema>;
+
+export const AffiliateRelationSchema = z.object({
+  id: z.string().uuid(),
+  document_id: z.string().uuid(),
+  entity_a: z.string().optional().nullable(),
+  entity_b: z.string().optional().nullable(),
+  relation_type: RelationTypeSchema.optional().nullable(),
+  description: z.string().optional().nullable(),
+  source_pages: SourcePagesSchema,
+  created_at: z.string().datetime(),
+});
+
+export type AffiliateRelation = z.infer<typeof AffiliateRelationSchema>;
+
+// GET /documents/{id}/affiliates Response Schema
+export const AffiliatesResponseSchema = z.object({
+  affiliate_relation: z.array(AffiliateRelationSchema),
+});
+
+export type AffiliatesResponse = z.infer<typeof AffiliatesResponseSchema>;
+
+// 7. Grounding Evidence
+export const ExtractionEvidenceSchema = z.object({
+  id: z.string().uuid(),
+  document_id: z.string().uuid(),
+  field_ref: z.string(),
+  claimed_value: z.string().optional().nullable(),
+  source_pages: SourcePagesSchema,
+  grounded: z.boolean(),
+  confidence: z.number().optional().nullable(),
+  note: z.string().optional().nullable(),
+  created_at: z.string().datetime(),
+});
+
+export type ExtractionEvidence = z.infer<typeof ExtractionEvidenceSchema>;
+
+// GET /documents/{id}/evidence Response Schema
+export const EvidenceResponseSchema = z.object({
+  extraction_evidence: z.array(ExtractionEvidenceSchema),
+});
+
+export type EvidenceResponse = z.infer<typeof EvidenceResponseSchema>;
+
+// 8. Recommendation & HITL
+export const InvestmentDecisionSchema = z.enum(["SUBSCRIBE", "CAUTIOUS", "AVOID"]);
+export type InvestmentDecision = z.infer<typeof InvestmentDecisionSchema>;
+
+export const ReviewStatusSchema = z.enum(["PENDING", "APPROVED", "OVERRIDDEN"]);
+export type ReviewStatus = z.infer<typeof ReviewStatusSchema>;
+
+export const RecommendationResponseSchema = z.object({
+  id: z.string().uuid(),
+  document_id: z.string().uuid(),
+  summary: z.string().optional().nullable(),
+  decision: InvestmentDecisionSchema.optional().nullable(),
+  reasoning: z.string().optional().nullable(),
+  confidence: z.number().optional().nullable(),
+  reviewed_by: z.string().optional().nullable(),
+  review_status: ReviewStatusSchema,
+  created_at: z.string().datetime(),
+  disclaimer: z.string().optional().nullable(),
+});
+
+export type RecommendationResponse = z.infer<typeof RecommendationResponseSchema>;
+
+// HITL Review Request Schema (for POST /documents/{id}/review)
+export const HITLReviewRequestSchema = z.object({
+  reviewed_by: z.string().min(1, "Nama analis wajib diisi"),
+  status: z.enum(["APPROVED", "OVERRIDDEN"]),
+  decision: InvestmentDecisionSchema.optional(),
+  reasoning: z.string().optional(),
+});
+
+export type HITLReviewRequest = z.infer<typeof HITLReviewRequestSchema>;
+
+// 9. Scenarios
+export const ScenarioKindSchema = z.enum(["WORST", "MODERATE", "BEST"]);
+export type ScenarioKind = z.infer<typeof ScenarioKindSchema>;
+
+export const ScenarioItemSchema = z.object({
+  id: z.string().uuid(),
+  document_id: z.string().uuid(),
+  kind: ScenarioKindSchema.optional().nullable(),
+  narrative: z.string().optional().nullable(),
+  key_drivers: z.record(z.string(), z.string()).optional().nullable(),
+  basis: z.string().optional().nullable(),
+  created_at: z.string().datetime(),
+});
+
+export type ScenarioItem = z.infer<typeof ScenarioItemSchema>;
+
+// GET /documents/{id}/scenarios Response Schema
+export const ScenariosResponseSchema = z.object({
+  scenarios: z.array(ScenarioItemSchema),
+});
+
+export type ScenariosResponse = z.infer<typeof ScenariosResponseSchema>;
+
+// 10. Anomalies & Red Flags
+export const AnomalySeveritySchema = z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]);
+export type AnomalySeverity = z.infer<typeof AnomalySeveritySchema>;
+
+export const AnomalyItemSchema = z.object({
+  id: z.string().uuid(),
+  document_id: z.string().uuid(),
+  category: z.string().optional().nullable(),
+  severity: AnomalySeveritySchema.optional().nullable(),
+  description: z.string().optional().nullable(),
+  evidence_ref: z.record(z.string(), z.array(z.number())).optional().nullable(),
+  created_at: z.string().datetime(),
+});
+
+export type AnomalyItem = z.infer<typeof AnomalyItemSchema>;
+
+// GET /documents/{id}/anomalies Response Schema
+export const AnomaliesResponseSchema = z.object({
+  anomalies: z.array(AnomalyItemSchema),
+});
+
+export type AnomaliesResponse = z.infer<typeof AnomaliesResponseSchema>;
+
+// 11. Full Report Compiled
+export const FullReportResponseSchema = z.object({
+  document_id: z.string().uuid(),
+  company_profile: CompanyProfileSchema.optional().nullable(),
+  ipo_detail: IPODetailSchema.optional().nullable(),
+  financial_statement: z.array(FinancialStatementSchema),
+  fund_allocation: z.array(FundAllocationSchema),
+  valuation_metric: ValuationMetricSchema.optional().nullable(),
+  affiliate_relation: z.array(AffiliateRelationSchema),
+  ownership_structure: z.array(OwnershipStructureSchema),
+  dilution_analysis: z.array(DilutionAnalysisSchema),
+  anomalies: z.array(AnomalyItemSchema),
+  recommendation: RecommendationResponseSchema.optional().nullable(),
+  disclaimer: z.string().optional().nullable(),
+});
+
+export type FullReportResponse = z.infer<typeof FullReportResponseSchema>;
+
