@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useAffiliates } from "@/lib/hooks/use-affiliates";
 import { useTranslation } from "@/lib/stores/language.store";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,8 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyEntity } from "@/components/shared/empty-entity";
-import { SourcePageChip } from "@/components/shared/source-page-chip";
-import { Loader2, Network, ArrowRight } from "lucide-react";
+import { SourcePageChip, SourcePageChips } from "@/components/shared/source-page-chip";
+import { Loader2, Network, ArrowRight, Building2 } from "lucide-react";
 
 interface AffiliatesTabProps {
   documentId: string;
@@ -18,6 +18,7 @@ interface AffiliatesTabProps {
 export function AffiliatesTab({ documentId }: AffiliatesTabProps) {
   const { t } = useTranslation();
   const { data, isLoading, isError, refetch } = useAffiliates(documentId);
+  const [activeTooltipId, setActiveTooltipId] = useState<string | null>(null);
 
   if (isLoading) {
     return (
@@ -100,44 +101,67 @@ export function AffiliatesTab({ documentId }: AffiliatesTabProps) {
             {t.dashboard?.affiliates?.title || "Hubungan Afiliasi & Pihak Berelasi"}
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="text-xs font-bold text-muted-foreground w-[220px]">Entitas A</TableHead>
-                  <TableHead className="text-xs font-bold text-muted-foreground w-[60px] text-center"></TableHead>
-                  <TableHead className="text-xs font-bold text-muted-foreground w-[220px]">Entitas B</TableHead>
-                  <TableHead className="text-xs font-bold text-muted-foreground w-[160px]">{t.dashboard?.affiliates?.relation || "Jenis Hubungan"}</TableHead>
-                  <TableHead className="text-xs font-bold text-muted-foreground">{t.dashboard?.affiliates?.description || "Deskripsi Relasi"}</TableHead>
-                  <TableHead className="text-xs font-bold text-muted-foreground text-center">Ref</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {relations.map((rel) => (
-                  <TableRow key={rel.id} className="hover:bg-muted/10">
-                    <TableCell className="text-xs font-bold text-foreground font-sans">{rel.entity_a}</TableCell>
-                    <TableCell className="text-center align-middle">
-                      <ArrowRight className="h-3 w-3 text-muted-foreground/60 inline" />
-                    </TableCell>
-                    <TableCell className="text-xs font-bold text-foreground font-sans">{rel.entity_b}</TableCell>
-                    <TableCell className="align-middle">
-                      {rel.relation_type ? getRelationBadge(rel.relation_type) : "-"}
-                    </TableCell>
-                    <TableCell className="text-xs text-foreground/80 leading-relaxed font-sans max-w-[320px]">
-                      {rel.description}
-                    </TableCell>
-                    <TableCell className="text-center align-middle">
-                      <div className="flex flex-col items-center gap-1 justify-center">
-                        {(rel.source_pages as any)?.relation_type?.map((p: number, idx: number) => (
-                          <SourcePageChip key={idx} page={p} />
-                        ))}
+        <CardContent className="p-6">
+          <div className="flex flex-col gap-6 py-2">
+            {relations.map((rel) => {
+              const isOpen = activeTooltipId === rel.id;
+              return (
+                <div
+                  key={rel.id}
+                  className="relative flex flex-col md:flex-row items-center justify-between gap-4 p-5 rounded-2xl border border-border/40 bg-card/65 backdrop-blur-sm shadow-sm transition-all hover:scale-[1.005] hover:border-secondary/30"
+                  onMouseEnter={() => setActiveTooltipId(rel.id)}
+                  onMouseLeave={() => setActiveTooltipId(null)}
+                  onClick={() => setActiveTooltipId(activeTooltipId === rel.id ? null : rel.id)}
+                >
+                  
+                  {/* Node A */}
+                  <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl border border-border/80 bg-background/80 shadow-xs min-w-[180px] justify-center md:justify-start cursor-pointer hover:bg-muted/10 transition-colors">
+                    <div className="p-1.5 rounded-lg bg-secondary/10 text-secondary">
+                      <Building2 className="h-4 w-4" />
+                    </div>
+                    <span className="text-xs font-bold text-foreground text-center md:text-left">{rel.entity_a}</span>
+                  </div>
+
+                  {/* Connection Line */}
+                  <div className="relative flex-1 w-full md:w-auto h-8 md:h-auto flex items-center justify-center min-w-[80px]">
+                    <div className="absolute left-0 right-0 h-0.5 border-t-2 border-dashed border-border/80" />
+                    <div className="z-10 px-3 py-1 rounded-full border border-secondary/20 bg-secondary/10 hover:bg-secondary/20 text-[9px] font-mono font-black text-secondary tracking-wide uppercase transition-colors">
+                      {rel.relation_type ? rel.relation_type.replace("_", " ") : "HUBUNGAN"}
+                    </div>
+                  </div>
+
+                  {/* Node B */}
+                  <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl border border-border/80 bg-background/80 shadow-xs min-w-[180px] justify-center md:justify-start cursor-pointer hover:bg-muted/10 transition-colors">
+                    <div className="p-1.5 rounded-lg bg-accent/10 text-accent">
+                      <Building2 className="h-4 w-4" />
+                    </div>
+                    <span className="text-xs font-bold text-foreground text-center md:text-left">{rel.entity_b}</span>
+                  </div>
+
+                  {/* Hover/Click Detailed Tooltip Card */}
+                  {isOpen && (
+                    <div className="absolute z-30 bottom-[90%] left-1/2 -translate-x-1/2 w-80 p-4 rounded-xl border border-border bg-popover/95 backdrop-blur-md text-popover-foreground shadow-lg animate-in fade-in-50 zoom-in-95 duration-150">
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between border-b border-border/40 pb-1.5">
+                          <span className="text-[9px] uppercase font-bold font-mono text-secondary">Detail Hubungan</span>
+                          {rel.relation_type && getRelationBadge(rel.relation_type)}
+                        </div>
+                        <p className="text-[11px] text-foreground/90 leading-relaxed font-sans font-medium">
+                          {rel.description || "Tidak ada deskripsi detail hubungan."}
+                        </p>
+                        {rel.source_pages?.relation_type && (
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-border/30">
+                            <span className="text-[9px] text-muted-foreground font-mono">Ref Halaman:</span>
+                            <SourcePageChips pages={rel.source_pages.relation_type} />
+                          </div>
+                        )}
                       </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                    </div>
+                  )}
+
+                </div>
+              );
+            })}
           </div>
         </CardContent>
       </Card>

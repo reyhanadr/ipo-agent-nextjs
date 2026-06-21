@@ -209,13 +209,17 @@ export function FullReportTab({ documentId }: FullReportTabProps) {
                 </div>
                 <div className="space-y-2">
                   <span className="text-[9px] font-bold text-muted-foreground uppercase block">Pilar Bisnis</span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {cp.business_pillars?.primary?.map((pillar, idx) => (
-                      <Badge key={idx} variant="secondary" className="bg-secondary/15 text-secondary hover:bg-secondary/20 text-[10px]">
-                        {pillar}
-                      </Badge>
-                    ))}
-                  </div>
+                  {cp.business_pillars?.primary && cp.business_pillars.primary.length > 0 ? (
+                    <ul className="list-disc pl-5 space-y-1.5 text-xs text-foreground/90 font-sans leading-relaxed">
+                      {cp.business_pillars.primary.map((pillar, idx) => (
+                        <li key={idx}>
+                          {pillar}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-muted-foreground italic">Pilar bisnis tidak tersedia.</p>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -278,7 +282,8 @@ export function FullReportTab({ documentId }: FullReportTabProps) {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <Table>
+                <div className="overflow-x-auto">
+                  <Table className="min-w-[650px]">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="text-xs font-bold text-muted-foreground">Periode</TableHead>
@@ -300,7 +305,8 @@ export function FullReportTab({ documentId }: FullReportTabProps) {
                     ))}
                   </TableBody>
                 </Table>
-              </CardContent>
+              </div>
+            </CardContent>
             </Card>
           )}
 
@@ -353,7 +359,8 @@ export function FullReportTab({ documentId }: FullReportTabProps) {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <Table>
+                <div className="overflow-x-auto">
+                  <Table className="min-w-[500px]">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="text-xs font-bold text-muted-foreground">Pemegang Saham</TableHead>
@@ -369,7 +376,8 @@ export function FullReportTab({ documentId }: FullReportTabProps) {
                     ))}
                   </TableBody>
                 </Table>
-              </CardContent>
+              </div>
+            </CardContent>
             </Card>
           )}
 

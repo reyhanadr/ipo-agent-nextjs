@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyEntity } from "@/components/shared/empty-entity";
-import { SourcePageChip } from "@/components/shared/source-page-chip";
+import { SourcePageChip, SourcePageChips } from "@/components/shared/source-page-chip";
 import { Loader2, FileText, Compass, Clock } from "lucide-react";
 
 interface CompanyProfileTabProps {
@@ -50,12 +50,10 @@ export function CompanyProfileTab({ documentId }: CompanyProfileTabProps) {
   // Helper to render source page chips safely
   const renderSourcePages = (fieldKey: string) => {
     const pages = profile.source_pages?.[fieldKey];
-    if (!pages || !Array.isArray(pages) || pages.length === 0) return null;
+    if (pages === null || pages === undefined) return null;
     return (
       <div className="flex flex-wrap gap-1 mt-2">
-        {pages.map((p, idx) => (
-          <SourcePageChip key={idx} page={p} />
-        ))}
+        <SourcePageChips pages={pages} />
       </div>
     );
   };
@@ -90,12 +88,14 @@ export function CompanyProfileTab({ documentId }: CompanyProfileTabProps) {
           </CardHeader>
           <CardContent className="space-y-4">
             {profile.business_pillars?.primary && profile.business_pillars.primary.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {profile.business_pillars.primary.map((pillar, idx) => (
-                  <Badge key={idx} variant="secondary" className="bg-secondary/10 border-secondary/20 text-secondary hover:bg-secondary/15 font-sans font-medium text-xs px-2.5 py-1">
-                    {pillar}
-                  </Badge>
-                ))}
+              <div className="max-h-[160px] overflow-y-auto pr-2">
+                <ul className="list-disc pl-5 space-y-2 text-xs text-foreground/90 font-sans leading-relaxed">
+                  {profile.business_pillars.primary.map((pillar, idx) => (
+                    <li key={idx}>
+                      {pillar}
+                    </li>
+                  ))}
+                </ul>
               </div>
             ) : (
               <p className="text-xs text-muted-foreground italic">Pilar utama tidak tersedia.</p>
@@ -114,12 +114,14 @@ export function CompanyProfileTab({ documentId }: CompanyProfileTabProps) {
           </CardHeader>
           <CardContent className="space-y-4">
             {profile.business_pillars?.secondary && profile.business_pillars.secondary.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {profile.business_pillars.secondary.map((pillar, idx) => (
-                  <Badge key={idx} variant="outline" className="border-accent/30 text-accent hover:bg-accent/5 font-sans font-medium text-xs px-2.5 py-1">
-                    {pillar}
-                  </Badge>
-                ))}
+              <div className="max-h-[160px] overflow-y-auto pr-2">
+                <ul className="list-disc pl-5 space-y-2 text-xs text-foreground/90 font-sans leading-relaxed">
+                  {profile.business_pillars.secondary.map((pillar, idx) => (
+                    <li key={idx}>
+                      {pillar}
+                    </li>
+                  ))}
+                </ul>
               </div>
             ) : (
               <p className="text-xs text-muted-foreground italic">Pilar pendukung tidak tersedia.</p>

@@ -562,6 +562,7 @@ export interface DocTableFilters {
   sector?: string;
   decision?: string;
   fairness_flag?: string;
+  anomaly_category?: string; // added for Phase 6 drill-down
   search?: string;
   date_from?: string;
   date_to?: string;
@@ -578,4 +579,102 @@ export const ExportResponseSchema = z.object({
 });
 
 export type ExportResponse = z.infer<typeof ExportResponseSchema>;
+
+// --- PHASE 6 ANALYTICS SCHEMAS & TYPES ---
+
+export const AnalyticsSummarySchema = z.object({
+  avg_per: z.number().nullable(),
+  avg_pbv: z.number().nullable(),
+  avg_confidence: z.number().nullable(),
+  total_documents: z.number().int(),
+  buy_count: z.number().int().nullable(),
+  no_buy_count: z.number().int().nullable(),
+  most_common_anomaly: z.string().nullable(),
+  top_sectors: z.array(z.string()).nullable(),
+  failure_rate_pct: z.number().nullable(),
+});
+export type AnalyticsSummary = z.infer<typeof AnalyticsSummarySchema>;
+
+export const SectorStatItemSchema = z.object({
+  sector: z.string(),
+  count: z.number().int(),
+  avg_per: z.number().nullable(),
+  avg_pbv: z.number().nullable(),
+  avg_confidence: z.number().nullable(),
+});
+export const SectorStatsSchema = z.object({
+  sectors: z.array(SectorStatItemSchema),
+});
+export type SectorStatItem = z.infer<typeof SectorStatItemSchema>;
+export type SectorStats = z.infer<typeof SectorStatsSchema>;
+
+export const BenchmarkDimensionSchema = z.object({
+  p25: z.number().nullable(),
+  p50: z.number().nullable(),
+  p75: z.number().nullable(),
+  avg: z.number().nullable(),
+  min: z.number().nullable(),
+  max: z.number().nullable(),
+});
+export const ValuationBenchmarksSchema = z.object({
+  per: BenchmarkDimensionSchema.nullable(),
+  pbv: BenchmarkDimensionSchema.nullable(),
+  der: BenchmarkDimensionSchema.nullable(),
+  sample_size: z.number().int(),
+});
+export type BenchmarkDimension = z.infer<typeof BenchmarkDimensionSchema>;
+export type ValuationBenchmarks = z.infer<typeof ValuationBenchmarksSchema>;
+
+export const AnomalyPatternItemSchema = z.object({
+  category: z.string(),
+  count: z.number().int(),
+});
+export const AnomalyPatternsSchema = z.object({
+  total_anomalies: z.number().int(),
+  by_category: z.array(AnomalyPatternItemSchema),
+  documents_with_high_severity: z.number().int(),
+});
+export type AnomalyPatternItem = z.infer<typeof AnomalyPatternItemSchema>;
+export type AnomalyPatterns = z.infer<typeof AnomalyPatternsSchema>;
+
+export const TimelineSeriesItemSchema = z.object({
+  period: z.string(),
+  count: z.number().int(),
+});
+export const AnalyticsTimelineSchema = z.object({
+  interval: z.enum(["day", "week", "month"]),
+  series: z.array(TimelineSeriesItemSchema),
+});
+export type TimelineSeriesItem = z.infer<typeof TimelineSeriesItemSchema>;
+export type AnalyticsTimeline = z.infer<typeof AnalyticsTimelineSchema>;
+
+export const FairnessDistributionSchema = z.object({
+  total_with_data: z.number().int(),
+  distribution: z.object({
+    IN_RANGE: z.number().int(),
+    BELOW: z.number().int(),
+    ABOVE: z.number().int(),
+  }),
+});
+export type FairnessDistribution = z.infer<typeof FairnessDistributionSchema>;
+
+export const CompareDocumentItemSchema = z.object({
+  document_id: z.string().uuid(),
+  filename: z.string(),
+  per: z.number().nullable(),
+  pbv: z.number().nullable(),
+  der: z.number().nullable(),
+  market_cap: z.number().nullable(),
+  decision: InvestmentDecisionSchema.nullable(),
+  confidence: z.number().nullable(),
+  anomaly_count: z.number().int(),
+  sector: z.string().nullable(),
+});
+export const CompareResultSchema = z.object({
+  documents: z.array(CompareDocumentItemSchema),
+  comparison_dimensions: z.array(z.string()),
+});
+export type CompareDocumentItem = z.infer<typeof CompareDocumentItemSchema>;
+export type CompareResult = z.infer<typeof CompareResultSchema>;
+
 

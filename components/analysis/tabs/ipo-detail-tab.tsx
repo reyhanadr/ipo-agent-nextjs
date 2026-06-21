@@ -6,7 +6,7 @@ import { useTranslation } from "@/lib/stores/language.store";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyEntity } from "@/components/shared/empty-entity";
-import { SourcePageChip } from "@/components/shared/source-page-chip";
+import { SourcePageChip, SourcePageChips } from "@/components/shared/source-page-chip";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { formatIDR, formatNumber } from "@/lib/utils";
 import { Loader2, Tags, BarChart3, Coins, Layers, Scale } from "lucide-react";
@@ -50,12 +50,10 @@ export function IPODetailTab({ documentId }: IPODetailTabProps) {
 
   const renderSourcePages = (fieldKey: string) => {
     const pages = ipo.source_pages?.[fieldKey];
-    if (!pages || !Array.isArray(pages) || pages.length === 0) return null;
+    if (pages === null || pages === undefined) return null;
     return (
       <div className="flex flex-wrap gap-1 mt-1.5">
-        {pages.map((p, idx) => (
-          <SourcePageChip key={idx} page={p} />
-        ))}
+        <SourcePageChips pages={pages} />
       </div>
     );
   };

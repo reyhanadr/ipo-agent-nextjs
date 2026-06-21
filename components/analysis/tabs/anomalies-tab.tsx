@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyEntity } from "@/components/shared/empty-entity";
-import { SourcePageChip } from "@/components/shared/source-page-chip";
+import { SourcePageChip, SourcePageChips } from "@/components/shared/source-page-chip";
 import { Loader2, ShieldAlert, AlertTriangle, AlertCircle, Info } from "lucide-react";
 
 interface AnomaliesTabProps {
@@ -132,9 +132,7 @@ export function AnomaliesTab({ documentId }: AnomaliesTabProps) {
                         {Object.entries(an.evidence_ref).map(([field, pages]) => (
                           <div key={field} className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
                             <span className="text-muted-foreground capitalize">{field.replace("_", " ")}:</span>
-                            {(pages as number[]).map((p, idx) => (
-                              <SourcePageChip key={idx} page={p} />
-                            ))}
+                            <SourcePageChips pages={pages} />
                           </div>
                         ))}
                       </div>

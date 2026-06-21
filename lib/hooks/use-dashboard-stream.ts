@@ -66,8 +66,10 @@ export function useDashboardStream() {
 
           for (const event of events) {
             if (!active) break;
+            if (!event) continue;
 
             const { event_type, data } = event;
+            if (!data) continue;
 
             if (event_type === "stats") {
               // Direct stats update
@@ -76,17 +78,20 @@ export function useDashboardStream() {
             } else {
               // It is an activity event
               const activityEvent = data as ActivityEvent;
+              if (!activityEvent || !activityEvent.event_type) continue;
 
               // Update activity feed
               queryClient.setQueryData<{ events: ActivityEvent[] }>(
                 DASHBOARD_KEYS.activity(),
                 (old) => {
-                  if (!old) return { events: [activityEvent] };
-                  const events = [...old.events];
+                  if (!old || !Array.isArray(old.events)) return { events: [activityEvent] };
+                  
+                  // Filter out any potential invalid elements
+                  const events = old.events.filter(Boolean);
                   
                   // For progress updates or started stages, update in place if possible
                   const existingIdx = activityEvent.job_id
-                    ? events.findIndex((e) => e.job_id === activityEvent.job_id && e.event_type === activityEvent.event_type)
+                    ? events.findIndex((e) => e && e.job_id === activityEvent.job_id && e.event_type === activityEvent.event_type)
                     : -1;
 
                   if (existingIdx !== -1) {
@@ -94,8 +99,8 @@ export function useDashboardStream() {
                       ...events[existingIdx],
                       ...activityEvent,
                       details: {
-                        ...events[existingIdx].details,
-                        ...activityEvent.details,
+                        ...(events[existingIdx]?.details || {}),
+                        ...(activityEvent.details || {}),
                       },
                     };
                   } else {

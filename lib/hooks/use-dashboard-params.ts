@@ -17,6 +17,7 @@ export function useDashboardParams(): [DocTableFilters, (patch: Partial<DocTable
     sector: searchParams.get("sector") || undefined,
     decision: searchParams.get("decision") || undefined,
     fairness_flag: searchParams.get("fairness_flag") || undefined,
+    anomaly_category: searchParams.get("anomaly_category") || undefined, // added for Phase 6
     search: searchParams.get("search") || undefined,
     date_from: searchParams.get("date_from") || undefined,
     date_to: searchParams.get("date_to") || undefined,

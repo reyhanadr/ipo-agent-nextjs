@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { EmptyEntity } from "@/components/shared/empty-entity";
-import { SourcePageChip } from "@/components/shared/source-page-chip";
+import { SourcePageChip, SourcePageChips } from "@/components/shared/source-page-chip";
 import { formatIDR, formatNumber } from "@/lib/utils";
 import { Loader2, Calculator, Info, ShieldCheck } from "lucide-react";
 
@@ -50,12 +50,10 @@ export function ValuationTab({ documentId }: ValuationTabProps) {
 
   const renderSourcePages = (fieldKey: string) => {
     const pages = metric.source_pages?.[fieldKey];
-    if (!pages || !Array.isArray(pages) || pages.length === 0) return null;
+    if (pages === null || pages === undefined) return null;
     return (
       <div className="flex flex-wrap gap-1 mt-1.5">
-        {pages.map((p, idx) => (
-          <SourcePageChip key={idx} page={p} />
-        ))}
+        <SourcePageChips pages={pages} />
       </div>
     );
   };
@@ -135,7 +133,8 @@ export function ValuationTab({ documentId }: ValuationTabProps) {
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
-            <Table>
+            <div className="overflow-x-auto">
+              <Table className="min-w-[500px]">
               <TableBody>
                 <TableRow className="hover:bg-muted/10">
                   <TableCell className="text-xs font-semibold text-muted-foreground">
@@ -171,6 +170,7 @@ export function ValuationTab({ documentId }: ValuationTabProps) {
                 </TableRow>
               </TableBody>
             </Table>
+            </div>
           </CardContent>
         </Card>
 
@@ -188,7 +188,7 @@ export function ValuationTab({ documentId }: ValuationTabProps) {
             </div>
             <div className="text-[10px] text-muted-foreground font-mono bg-muted/20 border border-border/30 rounded p-2">
               {t.dashboard?.valuation?.computedBy || "Dihitung oleh:"}{" "}
-              <span className="font-bold text-foreground uppercase tracking-wider">{metric.computed_by || "n/a"}</span>
+              <span className="font-bold text-foreground uppercase tracking-wider">Agen AI Evaluator</span>
             </div>
           </CardContent>
         </Card>

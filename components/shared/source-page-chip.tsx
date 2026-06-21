@@ -25,3 +25,30 @@ export function SourcePageChip({ page, onClick, className }: SourcePageChipProps
     </button>
   );
 }
+
+interface SourcePageChipsProps {
+  pages: (number | string)[] | number | string | null | undefined;
+  onClick?: (page: number | string) => void;
+  className?: string;
+}
+
+export function SourcePageChips({ pages, onClick, className }: SourcePageChipsProps) {
+  if (pages === null || pages === undefined) return null;
+
+  if (Array.isArray(pages)) {
+    if (pages.length === 0) return null;
+    return (
+      <>
+        {pages.map((p, idx) => (
+          <SourcePageChip key={idx} page={p} onClick={onClick ? () => onClick(p) : undefined} className={className} />
+        ))}
+      </>
+    );
+  }
+
+  if (typeof pages === "number" || typeof pages === "string") {
+    return <SourcePageChip page={pages} onClick={onClick ? () => onClick(pages) : undefined} className={className} />;
+  }
+
+  return null;
+}

@@ -9,6 +9,8 @@ import { FileText, Eye, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/stores/language.store";
 
+import { useCompareStore } from "@/lib/stores/compare.store";
+
 interface TableRowProps {
   doc: DashboardDocumentItem;
   onPreviewClick: (docId: string) => void;
@@ -17,6 +19,13 @@ interface TableRowProps {
 export function TableRow({ doc, onPreviewClick }: TableRowProps) {
   const router = useRouter();
   const { t, language } = useTranslation();
+
+  const selectedIds = useCompareStore((state) => state.selectedIds);
+  const toggleSelection = useCompareStore((state) => state.toggleSelection);
+  const isSelected = selectedIds.includes(doc.document_id);
+  const isFull = selectedIds.length >= 5;
+  const isCompleted = doc.status === "COMPLETED";
+  const isDisabled = !isCompleted || (!isSelected && isFull);
 
   const handleRowClick = () => {
     router.push(`/documents/${doc.document_id}`);
@@ -48,6 +57,24 @@ export function TableRow({ doc, onPreviewClick }: TableRowProps) {
       onClick={handleRowClick}
       className="group border-b border-border/40 hover:bg-muted/10 transition-colors cursor-pointer select-none"
     >
+      {/* Checkbox column */}
+      <td className="px-4 py-4 w-[40px] text-center" onClick={(e) => e.stopPropagation()}>
+        <input
+          type="checkbox"
+          checked={isSelected}
+          disabled={isDisabled}
+          onChange={() => toggleSelection(doc.document_id)}
+          title={
+            !isCompleted
+              ? "Hanya dokumen dengan status COMPLETED yang dapat dibandingkan"
+              : !isSelected && isFull
+              ? t.analytics.compare.maxReached
+              : undefined
+          }
+          className="h-3.5 w-3.5 rounded border-border text-secondary focus:ring-secondary cursor-pointer disabled:cursor-not-allowed"
+        />
+      </td>
+
       {/* Filename */}
       <td className="px-6 py-4 max-w-[200px] truncate">
         <div className="flex items-center gap-2.5">

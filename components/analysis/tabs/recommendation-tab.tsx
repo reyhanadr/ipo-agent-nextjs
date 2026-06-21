@@ -234,7 +234,7 @@ export function RecommendationTab({ documentId }: RecommendationTabProps) {
                   control={control}
                   render={({ field }) => (
                     <Select onValueChange={field.onChange} value={field.value}>
-                      <SelectTrigger className="text-xs bg-white">
+                      <SelectTrigger className="text-xs bg-white w-full">
                         <SelectValue placeholder="Pilih status..." />
                       </SelectTrigger>
                       <SelectContent>
@@ -257,7 +257,7 @@ export function RecommendationTab({ documentId }: RecommendationTabProps) {
                     control={control}
                     render={({ field }) => (
                       <Select onValueChange={field.onChange} value={field.value}>
-                        <SelectTrigger className="text-xs bg-white">
+                        <SelectTrigger className="text-xs bg-white w-full">
                           <SelectValue placeholder="Pilih keputusan baru..." />
                         </SelectTrigger>
                         <SelectContent>

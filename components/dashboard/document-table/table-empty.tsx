@@ -3,8 +3,9 @@
 import React from "react";
 import Link from "next/link";
 import { FolderOpen, Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useTranslation } from "@/lib/stores/language.store";
+import { cn } from "@/lib/utils";
 
 interface TableEmptyProps {
   hasFilters: boolean;
@@ -45,13 +46,17 @@ export function TableEmpty({ hasFilters, onResetFilters }: TableEmptyProps) {
           </Button>
         )
       ) : (
-        <Link href="/" passHref legacyBehavior>
-          <Button size="sm" className="text-xs gap-1.5 cursor-pointer">
-            <Upload className="h-3.5 w-3.5" />
-            <span>
-              {t.mainDashboard?.table?.uploadCta || "Unggah Dokumen Pertama"}
-            </span>
-          </Button>
+        <Link
+          href="/"
+          className={cn(
+            buttonVariants({ variant: "default", size: "sm" }),
+            "text-xs gap-1.5 cursor-pointer"
+          )}
+        >
+          <Upload className="h-3.5 w-3.5" />
+          <span>
+            {t.mainDashboard?.table?.uploadCta || "Unggah Dokumen Pertama"}
+          </span>
         </Link>
       )}
     </div>

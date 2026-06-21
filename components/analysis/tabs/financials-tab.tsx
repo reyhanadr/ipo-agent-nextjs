@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { EmptyEntity } from "@/components/shared/empty-entity";
-import { SourcePageChip } from "@/components/shared/source-page-chip";
+import { SourcePageChip, SourcePageChips } from "@/components/shared/source-page-chip";
 import { formatIDR, formatIDRCompact } from "@/lib/utils";
 import {
   ResponsiveContainer,
@@ -160,7 +160,7 @@ export function FinancialsTab({ documentId }: FinancialsTabProps) {
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
-                <Table>
+                <Table className="min-w-[800px]">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="text-xs font-bold text-muted-foreground w-[120px]">Periode</TableHead>
@@ -181,9 +181,7 @@ export function FinancialsTab({ documentId }: FinancialsTabProps) {
                         <TableCell className="text-xs text-right font-mono text-primary">{formatIDR(st.dividend)}</TableCell>
                         <TableCell className="text-center align-middle">
                           <div className="flex flex-col items-center gap-1 justify-center">
-                            {(st.source_pages as any)?.revenue?.map((p: number, idx: number) => (
-                              <SourcePageChip key={idx} page={p} />
-                            ))}
+                            <SourcePageChips pages={st.source_pages?.revenue} />
                           </div>
                         </TableCell>
                       </TableRow>
@@ -247,9 +245,7 @@ export function FinancialsTab({ documentId }: FinancialsTabProps) {
                           {alloc.percentage}%
                         </span>
                       </div>
-                      {(alloc.source_pages as any)?.purpose?.map((p: number, pIdx: number) => (
-                        <SourcePageChip key={pIdx} page={p} className="mt-1" />
-                      ))}
+                      <SourcePageChips pages={alloc.source_pages?.purpose} className="mt-1" />
                     </div>
                   </div>
                 ))}

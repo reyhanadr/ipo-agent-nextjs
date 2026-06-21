@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchEnvelope } from "../api/client";
-import { Document } from "../api/schemas";
+import { Document, IngestionStatus } from "../api/schemas";
 
 export const DOCUMENT_QUERY_KEYS = {
   detail: (id: string) => ["document", id] as const,
@@ -23,7 +23,14 @@ export function useDocument(
     queryKey: id ? DOCUMENT_QUERY_KEYS.detail(id) : ["document", "null"],
     queryFn: async () => {
       if (!id) throw new Error("Document ID tidak tersedia");
-      return fetchEnvelope<Document>(`/documents/${id}`);
+      const doc = (await fetchEnvelope<unknown>(`/documents/${id}`)) as (Omit<Document, "status"> & { status: string }) | null;
+      if (doc) {
+        return {
+          ...doc,
+          status: (doc.status === "DONE" ? "COMPLETED" : doc.status) as IngestionStatus,
+        } as Document;
+      }
+      return doc as unknown as Document;
     },
     enabled: !!id && (options?.enabled ?? true),
     refetchInterval: (query) => {

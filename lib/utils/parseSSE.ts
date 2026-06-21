@@ -17,36 +17,47 @@ export interface JobStreamEvent {
 export function parseSSELines(chunk: string, buffer: { value: string }): JobStreamEvent[] {
   buffer.value += chunk;
   
-  // Split berdasarkan baris baru (\n atau \r\n)
-  const lines = buffer.value.split(/\r?\n/);
+  // Split berdasarkan double newlines (pemisah pesan standard SSE)
+  const blocks = buffer.value.split(/\r?\n\r?\n/);
   
-  // Baris terakhir adalah sisa buffer yang belum selesai (parsial)
-  // pop() akan mengambil baris terakhir ini, jika kosong berarti chunk berakhir pas di \n
-  buffer.value = lines.pop() || "";
+  // Blok terakhir mungkin belum lengkap, simpan di buffer
+  buffer.value = blocks.pop() || "";
   
   const events: JobStreamEvent[] = [];
   
-  for (const line of lines) {
-    const trimmed = line.trim();
+  for (const block of blocks) {
+    const trimmedBlock = block.trim();
+    if (!trimmedBlock) continue;
     
-    // Hiraukan baris kosong dan komentar SSE (dimulai dengan :)
-    if (!trimmed || trimmed.startsWith(":")) {
-      continue;
+    let dataPayload = "";
+    const lines = trimmedBlock.split(/\r?\n/);
+    for (const line of lines) {
+      const trimmedLine = line.trim();
+      if (!trimmedLine || trimmedLine.startsWith(":")) {
+        continue;
+      }
+      
+      if (trimmedLine.startsWith("data:")) {
+        dataPayload += (dataPayload ? "\n" : "") + trimmedLine.slice(5).trim();
+      }
     }
     
-    if (trimmed.startsWith("data:")) {
-      const payload = trimmed.slice(5).trim();
-      if (!payload) continue;
-      
+    if (dataPayload) {
       try {
-        const parsed = JSON.parse(payload);
+        const parsed = JSON.parse(dataPayload);
         
         // Validasi struktur minimal
         if (parsed && typeof parsed === "object" && "job_id" in parsed && "status" in parsed) {
-          events.push(parsed as JobStreamEvent);
+          const event = parsed as any;
+          if (event.status === "DONE" || event.status === "SUCCESS") {
+            event.status = "COMPLETED";
+          } else if (event.status === "FAILURE") {
+            event.status = "FAILED";
+          }
+          events.push(event as JobStreamEvent);
         }
       } catch (err) {
-        console.error("Gagal melakukan parse payload SSE JSON:", payload, err);
+        console.error("Gagal melakukan parse payload SSE JSON:", dataPayload, err);
       }
     }
   }
@@ -65,29 +76,95 @@ export function parseSSELines(chunk: string, buffer: { value: string }): JobStre
 export function parseDashboardSSELines(chunk: string, buffer: { value: string }): any[] {
   buffer.value += chunk;
   
-  const lines = buffer.value.split(/\r?\n/);
-  buffer.value = lines.pop() || "";
+  // Split berdasarkan double newlines (pemisah pesan standard SSE)
+  const blocks = buffer.value.split(/\r?\n\r?\n/);
+  
+  // Blok terakhir mungkin belum lengkap, simpan di buffer
+  buffer.value = blocks.pop() || "";
   
   const events: any[] = [];
   
-  for (const line of lines) {
-    const trimmed = line.trim();
+  for (const block of blocks) {
+    const trimmedBlock = block.trim();
+    if (!trimmedBlock) continue;
     
-    if (!trimmed || trimmed.startsWith(":")) {
-      continue;
+    let eventType: string | undefined = undefined;
+    let dataPayload = "";
+    
+    const lines = trimmedBlock.split(/\r?\n/);
+    for (const line of lines) {
+      const trimmedLine = line.trim();
+      if (!trimmedLine || trimmedLine.startsWith(":")) {
+        continue;
+      }
+      
+      if (trimmedLine.startsWith("event:")) {
+        eventType = trimmedLine.slice(6).trim();
+      } else if (trimmedLine.startsWith("data:")) {
+        dataPayload += (dataPayload ? "\n" : "") + trimmedLine.slice(5).trim();
+      }
     }
     
-    if (trimmed.startsWith("data:")) {
-      const payload = trimmed.slice(5).trim();
-      if (!payload) continue;
-      
+    if (dataPayload) {
       try {
-        const parsed = JSON.parse(payload);
+        const parsed = JSON.parse(dataPayload);
         if (parsed && typeof parsed === "object") {
-          events.push(parsed);
+          // Normalize status field in parsed object if present
+          if ("status" in parsed && typeof (parsed as any).status === "string") {
+            const rawStatus = (parsed as any).status;
+            if (rawStatus === "DONE" || rawStatus === "SUCCESS") {
+              (parsed as any).status = "COMPLETED";
+            } else if (rawStatus === "FAILURE") {
+              (parsed as any).status = "FAILED";
+            }
+          }
+          
+          // Normalize status field in nested data (mock envelope format) if present
+          if (
+            "data" in parsed &&
+            parsed.data &&
+            typeof parsed.data === "object" &&
+            "status" in (parsed.data as any)
+          ) {
+            const rawStatus = (parsed.data as any).status;
+            if (rawStatus === "DONE" || rawStatus === "SUCCESS") {
+              (parsed.data as any).status = "COMPLETED";
+            } else if (rawStatus === "FAILURE") {
+              (parsed.data as any).status = "FAILED";
+            }
+          }
+
+          // Kasus 1: Format amplop kustom dari mock server (memiliki event_type dan data di dalam payload)
+          if ("event_type" in parsed && "data" in parsed) {
+            events.push({
+              event_type: parsed.event_type,
+              data: parsed.data
+            });
+          } else {
+            // Kasus 2: Format standard SSE (payload adalah objek data langsung)
+            // Tentukan apakah ini data "stats" atau event aktivitas.
+            // Stats dikenali dari tipe event SSE header "stats" atau properti total_documents
+            const isStats = 
+              eventType === "stats" || 
+              ("total_documents" in parsed && "done_count" in parsed);
+              
+            if (isStats) {
+              events.push({
+                event_type: "stats",
+                data: parsed
+              });
+            } else {
+              // Event aktivitas. useDashboardStream mengharapkan data diisi objek aktivitas itu sendiri,
+              // dan event_type berupa apa saja yang bukan "stats" (untuk memicu percabangan else).
+              events.push({
+                event_type: eventType || (parsed as any).event_type?.toLowerCase() || "activity",
+                data: parsed
+              });
+            }
+          }
         }
       } catch (err) {
-        console.error("Gagal melakukan parse payload SSE JSON dashboard:", payload, err);
+        console.error("Gagal melakukan parse payload SSE JSON dashboard:", dataPayload, err);
       }
     }
   }

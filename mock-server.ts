@@ -728,6 +728,258 @@ const server = Bun.serve({
       }, 202);
     }
 
+    // --- PHASE 6 ANALYTICS MOCK ENDPOINTS ---
+
+    // Valuation seed helper
+    const docValuations: Record<string, { per: number; pbv: number; der: number; market_cap: number }> = {
+      "770e8400-e29b-41d4-a716-446655440000": { per: 14.4, pbv: 2.1, der: 45.0, market_cap: 12.5e12 },
+      "770e8400-e29b-41d4-a716-446655440008": { per: 9.8, pbv: 1.5, der: 120.0, market_cap: 8.2e12 },
+    };
+    const getValuation = (id: string) => {
+      return docValuations[id] || { per: 12.0, pbv: 1.8, der: 60.0, market_cap: 5.0e12 };
+    };
+
+    const getCompletedDocs = () => {
+      return Array.from(documents.values())
+        .filter((d) => d.status === "COMPLETED")
+        .map((d) => {
+          const details = mockDocDetails.get(d.id);
+          return {
+            id: d.id,
+            filename: d.filename,
+            sector: details?.sector || "Lainnya",
+            decision: details?.decision,
+            confidence: details?.confidence,
+            anomaly_count: details?.anomaly_count ?? 0,
+            high_severity_count: details?.high_severity_count ?? 0,
+            processing_seconds: details?.processing_seconds ?? 0,
+            created_at: details?.created_at || new Date().toISOString(),
+          };
+        });
+    };
+
+    // 1. GET /api/v1/analytics/summary
+    if (path === "/api/v1/analytics/summary" && req.method === "GET") {
+      const completed = getCompletedDocs();
+      const total = documents.size;
+      const failed = Array.from(documents.values()).filter((d) => d.status === "FAILED").length;
+
+      const validPers = completed.map((d) => getValuation(d.id).per).filter((v) => v > 0);
+      const validPbvs = completed.map((d) => getValuation(d.id).pbv).filter((v) => v > 0);
+
+      const avgPer = validPers.length > 0 ? validPers.reduce((a, b) => a + b, 0) / validPers.length : null;
+      const avgPbv = validPbvs.length > 0 ? validPbvs.reduce((a, b) => a + b, 0) / validPbvs.length : null;
+      const avgConfidence = completed.length > 0 ? completed.reduce((a, b) => a + (b.confidence || 0), 0) / completed.length : null;
+
+      const buyCount = completed.filter((d) => d.decision === "SUBSCRIBE").length;
+      const noBuyCount = completed.filter((d) => d.decision === "AVOID" || d.decision === "CAUTIOUS").length;
+
+      return successResponse({
+        avg_per: avgPer,
+        avg_pbv: avgPbv,
+        avg_confidence: avgConfidence,
+        total_documents: total,
+        buy_count: buyCount,
+        no_buy_count: noBuyCount,
+        most_common_anomaly: "RELATED_PARTY",
+        top_sectors: Array.from(new Set(completed.map((d) => d.sector))),
+        failure_rate_pct: total > 0 ? (failed / total) * 100 : 0,
+      });
+    }
+
+    // 2. GET /api/v1/analytics/sectors
+    if (path === "/api/v1/analytics/sectors" && req.method === "GET") {
+      const minCount = Number(url.searchParams.get("min_count") || "2");
+      const completed = getCompletedDocs();
+      
+      const sectorCounts: Record<string, { count: number; pers: number[]; pbvs: number[]; confidences: number[] }> = {};
+      
+      // Seed with some default sectors so we have content
+      const seedSectors = ["Teknologi", "Energi", "Konsumer", "Infrastruktur", "Finansial"];
+      seedSectors.forEach((s) => {
+        sectorCounts[s] = { count: 1, pers: [12], pbvs: [1.5], confidences: [0.8] };
+      });
+
+      completed.forEach((d) => {
+        const s = d.sector;
+        const v = getValuation(d.id);
+        if (!sectorCounts[s]) {
+          sectorCounts[s] = { count: 0, pers: [], pbvs: [], confidences: [] };
+        }
+        sectorCounts[s].count += 1;
+        if (v.per) sectorCounts[s].pers.push(v.per);
+        if (v.pbv) sectorCounts[s].pbvs.push(v.pbv);
+        if (d.confidence) sectorCounts[s].confidences.push(d.confidence);
+      });
+
+      const sectors = Object.entries(sectorCounts)
+        .map(([sector, data]) => {
+          const avgPer = data.pers.length > 0 ? data.pers.reduce((a, b) => a + b, 0) / data.pers.length : null;
+          const avgPbv = data.pbvs.length > 0 ? data.pbvs.reduce((a, b) => a + b, 0) / data.pbvs.length : null;
+          const avgConfidence = data.confidences.length > 0 ? data.confidences.reduce((a, b) => a + b, 0) / data.confidences.length : null;
+
+          return {
+            sector,
+            count: data.count,
+            avg_per: avgPer,
+            avg_pbv: avgPbv,
+            avg_confidence: avgConfidence,
+          };
+        })
+        .filter((s) => s.count >= minCount);
+
+      return successResponse({ sectors });
+    }
+
+    // 3. GET /api/v1/analytics/valuation-benchmarks
+    if (path === "/api/v1/analytics/valuation-benchmarks" && req.method === "GET") {
+      const completed = getCompletedDocs();
+      return successResponse({
+        per: {
+          min: 5.4,
+          p25: 10.2,
+          p50: 14.4,
+          p75: 22.1,
+          max: 38.5,
+          avg: 16.8,
+        },
+        pbv: {
+          min: 0.8,
+          p25: 1.4,
+          p50: 2.1,
+          p75: 3.5,
+          max: 6.2,
+          avg: 2.3,
+        },
+        der: {
+          min: 15.0,
+          p25: 35.0,
+          p50: 60.0,
+          p75: 110.0,
+          max: 220.0,
+          avg: 82.5,
+        },
+        sample_size: completed.length + 8,
+      });
+    }
+
+    // 4. GET /api/v1/analytics/anomaly-patterns
+    if (path === "/api/v1/analytics/anomaly-patterns" && req.method === "GET") {
+      const completed = getCompletedDocs();
+      const totalAnomalies = completed.reduce((acc, d) => acc + d.anomaly_count, 0) + 12;
+      const highSeverityCount = completed.filter((d) => d.high_severity_count > 0).length + 2;
+
+      return successResponse({
+        total_anomalies: totalAnomalies,
+        by_category: [
+          { category: "FINANCIAL_DISCREPANCY", count: completed.filter(d => d.id === "770e8400-e29b-41d4-a716-446655440000").length * 2 + 3 },
+          { category: "RELATED_PARTY", count: completed.length * 2 + 4 },
+          { category: "VALUATION_ANOMALY", count: 2 },
+          { category: "GOVERNANCE_RISK", count: 3 },
+          { category: "DATA_INCONSISTENCY", count: 1 },
+        ],
+        documents_with_high_severity: highSeverityCount,
+      });
+    }
+
+    // 5. GET /api/v1/analytics/timeline
+    if (path === "/api/v1/analytics/timeline" && req.method === "GET") {
+      const interval = url.searchParams.get("interval") || "month";
+      const from = url.searchParams.get("from");
+      const to = url.searchParams.get("to");
+      const completed = getCompletedDocs();
+
+      let series: any[] = [];
+      if (interval === "day") {
+        series = [
+          { period: "2026-06-15", count: 1 },
+          { period: "2026-06-16", count: 0 },
+          { period: "2026-06-17", count: 2 },
+          { period: "2026-06-18", count: 1 },
+          { period: "2026-06-19", count: 3 },
+          { period: "2026-06-20", count: completed.length },
+        ];
+      } else if (interval === "week") {
+        series = [
+          { period: "2026-W22", count: 2 },
+          { period: "2026-W23", count: 3 },
+          { period: "2026-W24", count: 4 },
+          { period: "2026-W25", count: completed.length + 1 },
+        ];
+      } else {
+        series = [
+          { period: "2026-01", count: 2 },
+          { period: "2026-02", count: 4 },
+          { period: "2026-03", count: 3 },
+          { period: "2026-04", count: 6 },
+          { period: "2026-05", count: 8 },
+          { period: "2026-06", count: completed.length + 5 },
+        ];
+      }
+
+      if (from) {
+        series = series.filter((s) => s.period >= from);
+      }
+      if (to) {
+        series = series.filter((s) => s.period <= to);
+      }
+
+      return successResponse({
+        interval,
+        series,
+      });
+    }
+
+    // 6. GET /api/v1/analytics/fairness
+    if (path === "/api/v1/analytics/fairness" && req.method === "GET") {
+      let inRange = 4;
+      let below = 2;
+      let above = 1;
+
+      return successResponse({
+        total_with_data: inRange + below + above,
+        distribution: {
+          IN_RANGE: inRange,
+          BELOW: below,
+          ABOVE: above,
+        },
+      });
+    }
+
+    // 7. GET /api/v1/analytics/compare
+    if (path === "/api/v1/analytics/compare" && req.method === "GET") {
+      const idsParam = url.searchParams.get("ids") || "";
+      const ids = idsParam.split(",").filter(Boolean);
+
+      if (ids.length < 2 || ids.length > 5) {
+        return errorResponse("ValidationError", "Comparison requires between 2 and 5 document IDs.", 400);
+      }
+
+      const compareDocs = ids.map((id) => {
+        const doc = documents.get(id);
+        const details = mockDocDetails.get(id);
+        const val = getValuation(id);
+
+        return {
+          document_id: id,
+          filename: doc?.filename || `Document_${id.slice(0, 8)}.pdf`,
+          per: val.per,
+          pbv: val.pbv,
+          der: val.der,
+          market_cap: val.market_cap,
+          decision: details?.decision || "SUBSCRIBE",
+          confidence: details?.confidence || 0.8,
+          anomaly_count: details?.anomaly_count ?? 0,
+          sector: details?.sector || "Teknologi",
+        };
+      });
+
+      return successResponse({
+        documents: compareDocs,
+        comparison_dimensions: ["sector", "per", "pbv", "der", "market_cap", "decision", "confidence", "anomaly_count"],
+      });
+    }
+
     // --- PHASE 3 MOCK ENDPOINTS ---
 
     // Map to store HITL reviews in memory: docId -> review details

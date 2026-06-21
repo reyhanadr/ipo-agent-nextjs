@@ -28,7 +28,14 @@ export function DashboardSidebar({ className }: DashboardSidebarProps) {
     setLanguage(language === "id" ? "en" : "id");
   };
 
-  const navItems = [
+  const navItems: Array<{
+    href: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    active: boolean;
+    disabled?: boolean;
+    phase6?: boolean;
+  }> = [
     {
       href: "/dashboard",
       label: t.mainDashboard?.title || "Command Center",
@@ -36,18 +43,16 @@ export function DashboardSidebar({ className }: DashboardSidebarProps) {
       active: pathname.startsWith("/dashboard"),
     },
     {
-      href: "/",
-      label: t.upload?.title || "Upload Prospectus",
-      icon: UploadCloud,
-      active: pathname === "/",
+      href: "/analytics",
+      label: t.analytics?.title || "Analytics",
+      icon: BarChart3,
+      active: pathname.startsWith("/analytics"),
     },
     {
-      href: "#",
-      label: "Analytics",
-      icon: BarChart3,
-      active: false,
-      disabled: true,
-      phase6: true,
+      href: "/document",
+      label: t.upload?.title || "Upload Prospectus",
+      icon: UploadCloud,
+      active: pathname === "/document",
     },
   ];
 

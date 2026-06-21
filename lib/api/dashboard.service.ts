@@ -7,6 +7,7 @@ import {
   RetryResponseData,
   DocTableFilters,
   ExportResponse,
+  IngestionStatus,
 } from "./schemas";
 
 export async function getDashboardStats(): Promise<DashboardStats> {
@@ -19,25 +20,87 @@ export async function getDashboardDocuments(
   const query = new URLSearchParams();
   Object.entries(filters).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== "") {
+      // Don't send default pagination / sorting parameters to backend by default
+      if (key === "sort_by" && value === "created_at") return;
+      if (key === "sort_dir" && value === "desc") return;
+      if (key === "page" && Number(value) === 1) return;
+      if (key === "page_size" && Number(value) === 20) return;
+
       query.set(key, String(value));
     }
   });
-  return fetchEnvelope<DashboardDocumentsResponse>(
-    `/dashboard/documents?${query.toString()}`
-  );
+  
+  const queryString = query.toString();
+  const path = queryString ? `/dashboard/documents?${queryString}` : "/dashboard/documents";
+  const rawData = (await fetchEnvelope<unknown>(path)) as {
+    documents?: unknown[];
+    items?: unknown[];
+    meta?: unknown;
+    pagination?: unknown;
+  } | null;
+
+  // Normalize response to support both { documents, meta } and { items, pagination }
+  const rawDocuments = rawData?.documents || rawData?.items || [];
+  const documents = rawDocuments.map((doc: unknown) => {
+    const d = doc as Record<string, unknown>;
+    return {
+      ...d,
+      status: d.status === "DONE" ? "COMPLETED" : d.status,
+    };
+  });
+
+  const meta = rawData?.meta || rawData?.pagination || {
+    page: 1,
+    page_size: 20,
+    total_items: documents.length,
+    total_pages: 1
+  };
+
+  return {
+    documents,
+    meta
+  } as DashboardDocumentsResponse;
 }
 
 export async function getDashboardActivity(
   limit?: number
 ): Promise<{ events: ActivityEvent[] }> {
   const path = limit ? `/dashboard/activity?limit=${limit}` : "/dashboard/activity";
-  return fetchEnvelope<{ events: ActivityEvent[] }>(path);
+  const rawData = (await fetchEnvelope<unknown>(path)) as {
+    events?: unknown[];
+  } | null;
+  
+  const rawEvents = rawData?.events || [];
+  const events = rawEvents.map((event: unknown) => {
+    const ev = event as Omit<ActivityEvent, "details"> & { details?: Record<string, unknown> | null };
+    const details = ev.details ? { ...ev.details } : undefined;
+    if (details) {
+      if (details.status === "DONE" || details.status === "SUCCESS") {
+        details.status = "COMPLETED";
+      } else if (details.status === "FAILURE") {
+        details.status = "FAILED";
+      }
+    }
+    return {
+      ...ev,
+      details,
+    } as ActivityEvent;
+  });
+
+  return { events };
 }
 
 export async function getDocumentOverview(
   docId: string
 ): Promise<DocumentOverviewData> {
-  return fetchEnvelope<DocumentOverviewData>(`/documents/${docId}/overview`);
+  const data = (await fetchEnvelope<unknown>(`/documents/${docId}/overview`)) as (Omit<DocumentOverviewData, "status"> & { status: string }) | null;
+  if (data) {
+    return {
+      ...data,
+      status: (data.status === "DONE" ? "COMPLETED" : data.status) as IngestionStatus,
+    };
+  }
+  throw new Error("Document overview data tidak ditemukan");
 }
 
 export async function retryDashboardJob(

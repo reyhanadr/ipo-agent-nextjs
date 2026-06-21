@@ -3,8 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 // Ensure this route is never statically optimized — required for SSE streaming & dynamic proxy
 export const dynamic = "force-dynamic";
 
-const API_BASE = process.env.IPO_API_BASE;
-const API_KEY = process.env.IPO_API_KEY;
+const useMock = process.env.USE_MOCK_SERVER === "true";
+const API_BASE = useMock
+  ? (process.env.MOCK_API_BASE || "http://localhost:9000")
+  : process.env.IPO_API_BASE;
+const API_KEY = useMock
+  ? (process.env.MOCK_API_KEY || "nandskyayubanget")
+  : process.env.IPO_API_KEY;
 
 function checkEnv() {
   if (!API_BASE || !API_KEY) {
@@ -13,7 +18,9 @@ function checkEnv() {
       data: null,
       error: {
         code: "ConfigurationError",
-        message: "Server environment variables IPO_API_BASE or IPO_API_KEY are not configured.",
+        message: useMock
+          ? "Server environment variables MOCK_API_BASE or MOCK_API_KEY are not configured."
+          : "Server environment variables IPO_API_BASE or IPO_API_KEY are not configured.",
         details: {},
       },
       meta: { timestamp: new Date().toISOString(), version: "1.0" },

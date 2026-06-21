@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchEnvelope } from "../api/client";
-import { Job } from "../api/schemas";
+import { Job, JobStatus } from "../api/schemas";
 
 export const JOB_QUERY_KEYS = {
   detail: (id: string) => ["job", id] as const,
@@ -24,7 +24,20 @@ export function useJob(
     queryKey: id ? JOB_QUERY_KEYS.detail(id) : ["job", "null"],
     queryFn: async () => {
       if (!id) throw new Error("Job ID tidak tersedia");
-      return fetchEnvelope<Job>(`/jobs/${id}`);
+      const job = (await fetchEnvelope<unknown>(`/jobs/${id}`)) as (Omit<Job, "status"> & { status: string }) | null;
+      if (job) {
+        let status = job.status;
+        if (status === "DONE" || status === "SUCCESS") {
+          status = "COMPLETED";
+        } else if (status === "FAILURE") {
+          status = "FAILED";
+        }
+        return {
+          ...job,
+          status: status as JobStatus,
+        } as Job;
+      }
+      return job as unknown as Job;
     },
     enabled: !!id && (options?.enabled ?? true),
     refetchInterval: (query) => {

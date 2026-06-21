@@ -64,3 +64,75 @@ describe("parseSSELines", () => {
     expect(buffer.value).toBe("");
   });
 });
+
+describe("parseDashboardSSELines", () => {
+  test("should parse mock server style envelopes (custom JSON wrapper)", () => {
+    const chunk = 'data: {"event_type":"stats","data":{"total_documents":3,"done_count":2}}\n\n';
+    const buffer = { value: "" };
+    
+    const events = require("./parseSSE").parseDashboardSSELines(chunk, buffer);
+    
+    expect(events).toHaveLength(1);
+    expect(events[0]).toEqual({
+      event_type: "stats",
+      data: {
+        total_documents: 3,
+        done_count: 2,
+      },
+    });
+    expect(buffer.value).toBe("");
+  });
+
+  test("should parse standard SSE format for stats", () => {
+    const chunk = 'event: stats\ndata: {"total_documents":5,"done_count":4}\n\n';
+    const buffer = { value: "" };
+    
+    const events = require("./parseSSE").parseDashboardSSELines(chunk, buffer);
+    
+    expect(events).toHaveLength(1);
+    expect(events[0]).toEqual({
+      event_type: "stats",
+      data: {
+        total_documents: 5,
+        done_count: 4,
+      },
+    });
+    expect(buffer.value).toBe("");
+  });
+
+  test("should parse standard SSE format for activity events", () => {
+    const chunk = 'event: job_completed\ndata: {"job_id":"abc","event_type":"JOB_COMPLETED","filename":"test.pdf"}\n\n';
+    const buffer = { value: "" };
+    
+    const events = require("./parseSSE").parseDashboardSSELines(chunk, buffer);
+    
+    expect(events).toHaveLength(1);
+    expect(events[0]).toEqual({
+      event_type: "job_completed",
+      data: {
+        job_id: "abc",
+        event_type: "JOB_COMPLETED",
+        filename: "test.pdf",
+      },
+    });
+    expect(buffer.value).toBe("");
+  });
+
+  test("should fallback to event_type inside parsed JSON if SSE event header is missing", () => {
+    const chunk = 'data: {"job_id":"abc","event_type":"JOB_COMPLETED","filename":"test.pdf"}\n\n';
+    const buffer = { value: "" };
+    
+    const events = require("./parseSSE").parseDashboardSSELines(chunk, buffer);
+    
+    expect(events).toHaveLength(1);
+    expect(events[0]).toEqual({
+      event_type: "job_completed",
+      data: {
+        job_id: "abc",
+        event_type: "JOB_COMPLETED",
+        filename: "test.pdf",
+      },
+    });
+    expect(buffer.value).toBe("");
+  });
+});

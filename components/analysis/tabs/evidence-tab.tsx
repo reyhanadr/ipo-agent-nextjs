@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyEntity } from "@/components/shared/empty-entity";
 import { ConfidenceMeter } from "@/components/shared/confidence-meter";
-import { SourcePageChip } from "@/components/shared/source-page-chip";
+import { SourcePageChip, SourcePageChips } from "@/components/shared/source-page-chip";
 import { Loader2, ShieldCheck, CheckCircle2, XCircle } from "lucide-react";
 
 interface EvidenceTabProps {
@@ -69,7 +69,7 @@ export function EvidenceTab({ documentId }: EvidenceTabProps) {
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <Table>
+            <Table className="min-w-[950px]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="text-xs font-bold text-muted-foreground w-[220px]">
@@ -125,9 +125,7 @@ export function EvidenceTab({ documentId }: EvidenceTabProps) {
                     </TableCell>
                     <TableCell className="text-center align-middle">
                       <div className="flex flex-col items-center gap-1 justify-center">
-                        {(ev.source_pages as any)?.field_ref?.map((p: number, idx: number) => (
-                          <SourcePageChip key={idx} page={p} />
-                        ))}
+                            <SourcePageChips pages={ev.source_pages?.[ev.field_ref]} />
                       </div>
                     </TableCell>
                   </TableRow>

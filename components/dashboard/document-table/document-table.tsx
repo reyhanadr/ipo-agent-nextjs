@@ -113,6 +113,7 @@ export function DocumentTable({ onPreviewClick }: DocumentTableProps) {
             <table className="w-full text-left border-collapse table-auto">
               <thead>
                 <tr className="border-b border-border/40 bg-muted/20 text-xs font-semibold text-muted-foreground select-none">
+                  <th className="px-4 py-3.5 w-[40px]" />
                   {headers.map((h) => (
                     <th
                       key={h.key}
@@ -133,13 +134,13 @@ export function DocumentTable({ onPreviewClick }: DocumentTableProps) {
               <tbody>
                 {isLoading ? (
                   <tr>
-                    <td colSpan={headers.length + 1} className="p-0">
+                    <td colSpan={headers.length + 2} className="p-0">
                       <TableSkeleton />
                     </td>
                   </tr>
                 ) : documents.length === 0 ? (
                   <tr>
-                    <td colSpan={headers.length + 1} className="p-0">
+                    <td colSpan={headers.length + 2} className="p-0">
                       <TableEmpty
                         hasFilters={hasActiveFilters}
                         onResetFilters={() =>

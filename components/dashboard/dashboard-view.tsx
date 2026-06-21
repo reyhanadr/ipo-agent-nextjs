@@ -7,6 +7,8 @@ import { ActivityFeed } from "./activity-feed/activity-feed";
 import { AnalyticsSummaryMini } from "./analytics-summary/analytics-summary-mini";
 import { DocumentTable } from "./document-table/document-table";
 import { DocumentOverviewSheet } from "./document-overview/document-overview-sheet";
+import { CompareFloatingBar } from "@/components/analytics/compare-floating-bar";
+import { ComparisonModal } from "@/components/analytics/comparison-modal";
 
 export function DashboardView() {
   const [activeDocId, setActiveDocId] = useState<string | null>(null);
@@ -42,6 +44,12 @@ export function DashboardView() {
           isOpen={isSheetOpen}
           onOpenChange={setIsSheetOpen}
         />
+
+        {/* Floating Comparison Action Bar */}
+        <CompareFloatingBar />
+
+        {/* Comparison Modal */}
+        <ComparisonModal />
       </div>
     </DashboardProvider>
   );

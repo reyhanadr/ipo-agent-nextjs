@@ -129,7 +129,7 @@ export function OwnershipTab({ documentId }: OwnershipTabProps) {
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <Table>
+            <Table className="min-w-[700px]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="text-xs font-bold text-muted-foreground">{t.dashboard?.ownership?.holderName || "Nama Pemegang Saham"}</TableHead>
@@ -207,7 +207,8 @@ export function OwnershipTab({ documentId }: OwnershipTabProps) {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <Table>
+                <div className="overflow-x-auto">
+                  <Table className="min-w-[500px]">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="text-xs font-bold text-muted-foreground">Pemegang Saham</TableHead>
@@ -232,7 +233,8 @@ export function OwnershipTab({ documentId }: OwnershipTabProps) {
                       </TableRow>
                     ))}
                   </TableBody>
-                </Table>
+                  </Table>
+                </div>
               </CardContent>
             </Card>
 
