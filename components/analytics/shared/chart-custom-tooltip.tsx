@@ -28,7 +28,7 @@ export function ChartCustomTooltip({
   return (
     <div
       style={CHART_TOOLTIP_STYLE}
-      className="p-3 shadow-lg select-none"
+      className="p-3 shadow-sm select-none"
     >
       {label && <p className="text-xs font-semibold text-muted-foreground mb-1.5">{label}</p>}
       <div className="space-y-1">

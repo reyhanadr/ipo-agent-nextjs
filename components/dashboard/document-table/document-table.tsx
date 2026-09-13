@@ -110,15 +110,15 @@ export function DocumentTable({ onPreviewClick }: DocumentTableProps) {
           </div>
         ) : (
           <div className="overflow-x-auto w-full">
-            <table className="w-full text-left border-collapse table-auto">
+            <table className="w-full text-left border-collapse table-auto [&_th]:px-3 [&_td]:px-3 [&_th]:h-9 [&_td]:h-10 [&_th:first-child]:pl-4 [&_td:first-child]:pl-4 [&_th:last-child]:pr-4 [&_td:last-child]:pr-4">
               <thead>
                 <tr className="border-b border-border/40 bg-muted/20 text-xs font-semibold text-muted-foreground select-none">
-                  <th className="px-4 py-3.5 w-[40px]" />
+                  <th className="w-[40px]" />
                   {headers.map((h) => (
                     <th
                       key={h.key}
                       onClick={() => handleSort(h.key)}
-                      className="group px-6 py-3.5 hover:text-foreground cursor-pointer transition-colors"
+                      className="group hover:text-foreground cursor-pointer transition-colors"
                     >
                       <div className="flex items-center">
                         <span>{h.label}</span>
@@ -126,7 +126,7 @@ export function DocumentTable({ onPreviewClick }: DocumentTableProps) {
                       </div>
                     </th>
                   ))}
-                  <th className="px-6 py-3.5 text-right w-[80px]">
+                  <th className="text-right w-[80px]">
                     {t.mainDashboard?.table?.actions || "Aksi"}
                   </th>
                 </tr>

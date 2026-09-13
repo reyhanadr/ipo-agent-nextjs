@@ -221,9 +221,9 @@ export function AnalysisDashboard({ documentId }: AnalysisDashboardProps) {
   const currentActiveItem = allTabItems.find((item) => item.key === activeTab) || allTabItems[0];
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col h-full overflow-hidden">
       {/* 1. Mobile Dropdown Navigation (visible only on small screens) */}
-      <div className="md:hidden w-full flex flex-col gap-2.5 p-4 bg-card/60 backdrop-blur-md border border-border/40 rounded-2xl shadow-sm no-print">
+      <div className="md:hidden w-full flex flex-col gap-2.5 p-4 bg-card/60 backdrop-blur-md border border-border/40 rounded-2xl shadow-sm no-print shrink-0">
         <div className="flex items-center justify-between">
           <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider font-mono">
             Navigasi Analisis
@@ -271,13 +271,13 @@ export function AnalysisDashboard({ documentId }: AnalysisDashboardProps) {
         value={activeTab}
         onValueChange={handleTabChange}
         orientation={orientation}
-        className="w-full flex flex-col md:flex-row gap-6 md:items-start"
+        className="w-full flex flex-col md:flex-row gap-6 md:items-start flex-1 min-h-0"
       >
         {/* Desktop Sidebar Navigation (hidden on mobile, hidden during printing) */}
-        <div className="hidden md:block w-full md:w-64 lg:w-72 shrink-0 md:sticky md:top-20 z-20 no-print">
-          <div className="rounded-2xl border border-border/40 bg-card/65 backdrop-blur-md p-4.5 space-y-4 shadow-sm">
+        <div className="hidden md:flex md:flex-col w-full md:w-64 lg:w-72 shrink-0 z-20 no-print h-full overflow-hidden">
+          <div className="rounded-xl border border-border bg-card p-3 space-y-4 shadow-none flex flex-col h-full overflow-hidden">
             {/* Header branding in sidebar */}
-            <div className="px-2 py-1 border-b border-border/20 pb-3.5 space-y-3">
+            <div className="px-2 py-1 border-b border-border pb-3.5 space-y-3 shrink-0">
               <div>
                 <h3 className="text-sm font-extrabold text-foreground font-heading tracking-wide">
                   Analisis Prospektus
@@ -287,7 +287,7 @@ export function AnalysisDashboard({ documentId }: AnalysisDashboardProps) {
                 </p>
               </div>
               <Link href={`/documents/${documentId}/ask`} passHref>
-                <Button className="w-full text-xs bg-secondary hover:bg-secondary/90 text-secondary-foreground flex items-center justify-center gap-2 cursor-pointer font-bold h-9 rounded-xl shadow-sm">
+                <Button className="w-full text-xs bg-secondary hover:bg-secondary/90 text-secondary-foreground flex items-center justify-center gap-2 cursor-pointer font-bold h-9 rounded-lg shadow-sm [&_svg]:size-4">
                   <MessageSquare className="h-4 w-4" />
                   <span>Tanya Dokumen (RAG)</span>
                 </Button>
@@ -297,11 +297,11 @@ export function AnalysisDashboard({ documentId }: AnalysisDashboardProps) {
             {/* Sidebar list items */}
             <TabsList
               variant="line"
-              className="w-full flex flex-col gap-3.5 items-stretch h-fit bg-transparent"
+              className="w-full flex flex-col gap-3 items-stretch h-fit bg-transparent overflow-y-auto flex-1 min-h-0"
             >
               {tabConfigs.map((group) => (
                 <div key={group.group} className="space-y-1">
-                  <span className="text-[9px] font-bold text-muted-foreground/50 uppercase tracking-wider block px-2.5 py-0.5 font-mono">
+                  <span className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-wider block px-2.5 py-1 font-mono">
                     {group.groupLabel}
                   </span>
                   <div className="flex flex-col gap-0.5">
@@ -311,11 +311,11 @@ export function AnalysisDashboard({ documentId }: AnalysisDashboardProps) {
                         <TabsTrigger
                           key={item.key}
                           value={item.key}
-                          className={`w-full justify-between items-center gap-2 px-3 py-2 text-xs font-semibold rounded-xl border border-transparent transition-all duration-200 outline-none
-                            hover:bg-muted/10 hover:text-foreground
-                            data-active:bg-muted/20 data-active:border-border/60 data-active:text-foreground data-active:shadow-sm
+                          className={`w-full justify-between items-center gap-2 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-transparent transition-colors outline-none
+                            hover:bg-muted/60 hover:text-foreground
+                            data-active:bg-muted data-active:text-foreground data-active:font-semibold
                             [&_svg]:size-4 [&_svg]:shrink-0
-                            ${isActive ? "text-foreground font-bold" : "text-muted-foreground"}`}
+                            ${isActive ? "text-foreground font-semibold" : "text-muted-foreground"}`}
                         >
                           <span className="flex items-center gap-2">
                             {React.cloneElement(item.icon, {
@@ -335,7 +335,7 @@ export function AnalysisDashboard({ documentId }: AnalysisDashboardProps) {
         </div>
 
         {/* Content Container (Full width, adapts to print layout) */}
-        <div className="flex-1 min-w-0 w-full animate-in fade-in-50 duration-350">
+        <div className="flex-1 min-w-0 w-full animate-in fade-in-50 duration-350 h-full overflow-y-auto">
           {allTabItems.map((item) => (
             <TabsContent
               key={item.key}

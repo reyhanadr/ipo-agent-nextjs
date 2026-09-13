@@ -69,7 +69,7 @@ export function EvidenceTab({ documentId }: EvidenceTabProps) {
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <Table className="min-w-[950px]">
+            <Table className="min-w-[950px] [&_th]:px-3 [&_td]:px-3 [&_th]:h-9 [&_td]:h-10 [&_th:first-child]:pl-4 [&_td:first-child]:pl-4 [&_th:last-child]:pr-4 [&_td:last-child]:pr-4 border-collapse">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="text-xs font-bold text-muted-foreground w-[220px]">
@@ -116,7 +116,7 @@ export function EvidenceTab({ documentId }: EvidenceTabProps) {
                     </TableCell>
                     <TableCell className="align-middle">
                       <ConfidenceMeter score={ev.confidence || 0} showText={false} className="py-1" />
-                      <span className="text-[9px] font-mono text-muted-foreground block text-right">
+                      <span className="text-[9px] font-mono tabular-nums text-muted-foreground block text-right">
                         {Math.round((ev.confidence || 0) * 100)}%
                       </span>
                     </TableCell>

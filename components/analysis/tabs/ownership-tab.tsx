@@ -72,7 +72,7 @@ export function OwnershipTab({ documentId }: OwnershipTabProps) {
   const renderTooltip = ({ active, payload }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-background border border-border/80 p-3 rounded-lg shadow-md font-mono text-[10px] bg-white/95 max-w-[200px]">
+        <div className="bg-card border border-border p-3 rounded-lg shadow-sm font-mono tabular-nums text-[10px] max-w-[200px]">
           <p className="font-bold text-primary mb-1">{payload[0].payload.name}</p>
           <div className="flex justify-between gap-4">
             <span className="text-muted-foreground">Sebelum IPO:</span>
@@ -129,7 +129,7 @@ export function OwnershipTab({ documentId }: OwnershipTabProps) {
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <Table className="min-w-[700px]">
+            <Table className="min-w-[700px] [&_th]:px-3 [&_td]:px-3 [&_th]:h-9 [&_td]:h-10 [&_th:first-child]:pl-4 [&_td:first-child]:pl-4 [&_th:last-child]:pr-4 [&_td:last-child]:pr-4 border-collapse">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="text-xs font-bold text-muted-foreground">{t.dashboard?.ownership?.holderName || "Nama Pemegang Saham"}</TableHead>
@@ -145,8 +145,8 @@ export function OwnershipTab({ documentId }: OwnershipTabProps) {
                     <TableRow key={s.id} className="hover:bg-muted/10">
                       <TableCell className="text-xs font-bold text-foreground font-sans">{s.holder_name}</TableCell>
                       <TableCell className="text-xs text-muted-foreground font-mono text-[10px]">{s.holder_type || "-"}</TableCell>
-                      <TableCell className="text-xs text-right font-mono text-primary">{s.share_count ? formatNumber(s.share_count) : "-"}</TableCell>
-                      <TableCell className="text-xs text-right font-mono text-primary font-bold">
+                      <TableCell className="text-xs text-right font-mono tabular-nums text-primary">{s.share_count ? formatNumber(s.share_count) : "-"}</TableCell>
+                      <TableCell className="text-xs text-right font-mono tabular-nums text-primary font-bold">
                         {s.ownership_pct !== null && s.ownership_pct !== undefined ? `${s.ownership_pct.toFixed(2)}%` : "-"}
                       </TableCell>
                       <TableCell className="text-xs text-center text-muted-foreground font-mono text-[10px]">{s.source_figure || "-"}</TableCell>
@@ -168,7 +168,7 @@ export function OwnershipTab({ documentId }: OwnershipTabProps) {
       {/* 2. Dilution Impact Analysis */}
       {dilution.length > 0 && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             
             {/* Dilution Bar Chart */}
             <Card className="border-border/40 bg-card/65 backdrop-blur-sm shadow-sm">
@@ -208,7 +208,7 @@ export function OwnershipTab({ documentId }: OwnershipTabProps) {
               </CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
-                  <Table className="min-w-[500px]">
+                  <Table className="min-w-[500px] [&_th]:px-3 [&_td]:px-3 [&_th]:h-9 [&_td]:h-10 [&_th:first-child]:pl-4 [&_td:first-child]:pl-4 [&_th:last-child]:pr-4 [&_td:last-child]:pr-4 border-collapse">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="text-xs font-bold text-muted-foreground">Pemegang Saham</TableHead>
@@ -221,13 +221,13 @@ export function OwnershipTab({ documentId }: OwnershipTabProps) {
                     {dilution.map((dil, idx) => (
                       <TableRow key={idx} className="hover:bg-muted/10">
                         <TableCell className="text-xs font-bold text-foreground font-sans">{dil.holder_name}</TableCell>
-                        <TableCell className="text-xs text-right font-mono text-primary">
+                        <TableCell className="text-xs text-right font-mono tabular-nums text-primary">
                           {dil.pre_pct !== null && dil.pre_pct !== undefined ? `${dil.pre_pct.toFixed(2)}%` : "-"}
                         </TableCell>
-                        <TableCell className="text-xs text-right font-mono text-primary">
+                        <TableCell className="text-xs text-right font-mono tabular-nums text-primary">
                           {dil.post_pct !== null && dil.post_pct !== undefined ? `${dil.post_pct.toFixed(2)}%` : "-"}
                         </TableCell>
-                        <TableCell className="text-xs text-right font-mono text-red-500 font-bold">
+                        <TableCell className="text-xs text-right font-mono tabular-nums text-red-500 font-bold">
                           {dil.dilution_pct !== null && dil.dilution_pct !== undefined ? `${dil.dilution_pct.toFixed(2)}%` : "-"}
                         </TableCell>
                       </TableRow>

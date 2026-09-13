@@ -58,7 +58,7 @@ export function TableRow({ doc, onPreviewClick }: TableRowProps) {
       className="group border-b border-border/40 hover:bg-muted/10 transition-colors cursor-pointer select-none"
     >
       {/* Checkbox column */}
-      <td className="px-4 py-4 w-[40px] text-center" onClick={(e) => e.stopPropagation()}>
+      <td className="w-[40px] text-center" onClick={(e) => e.stopPropagation()}>
         <input
           type="checkbox"
           checked={isSelected}
@@ -76,7 +76,7 @@ export function TableRow({ doc, onPreviewClick }: TableRowProps) {
       </td>
 
       {/* Filename */}
-      <td className="px-6 py-4 max-w-[200px] truncate">
+      <td className="max-w-[200px] truncate">
         <div className="flex items-center gap-2.5">
           <FileText className="h-4 w-4 text-muted-foreground group-hover:text-secondary transition-colors shrink-0" />
           <span className="text-xs font-semibold text-foreground truncate" title={doc.filename}>
@@ -86,19 +86,19 @@ export function TableRow({ doc, onPreviewClick }: TableRowProps) {
       </td>
 
       {/* Sector */}
-      <td className="px-6 py-4">
+      <td>
         <span className="text-xs text-muted-foreground font-medium">
           {doc.sector || "—"}
         </span>
       </td>
 
       {/* Status Badge */}
-      <td className="px-6 py-4">
+      <td>
         <StatusBadge status={doc.status} />
       </td>
 
       {/* Decision Badge */}
-      <td className="px-6 py-4">
+      <td>
         {doc.decision ? (
           <StatusBadge status={doc.decision} />
         ) : (
@@ -107,11 +107,11 @@ export function TableRow({ doc, onPreviewClick }: TableRowProps) {
       </td>
 
       {/* Confidence */}
-      <td className="px-6 py-4 min-w-[120px]">
+      <td className="min-w-[120px]">
         {doc.confidence !== null && doc.confidence !== undefined ? (
           <div className="w-full max-w-[100px]">
             <ConfidenceMeter score={doc.confidence} showText={false} />
-            <span className="text-[10px] font-mono text-muted-foreground mt-1 block">
+            <span className="text-[10px] font-mono tabular-nums text-muted-foreground mt-1 block">
               {Math.round(doc.confidence * 100)}%
             </span>
           </div>
@@ -121,7 +121,7 @@ export function TableRow({ doc, onPreviewClick }: TableRowProps) {
       </td>
 
       {/* Anomalies */}
-      <td className="px-6 py-4 text-center">
+      <td className="text-center">
         {doc.anomaly_count > 0 ? (
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-destructive/10 text-destructive text-[11px] font-semibold">
             <AlertCircle className="h-3 w-3 shrink-0" />
@@ -133,21 +133,21 @@ export function TableRow({ doc, onPreviewClick }: TableRowProps) {
       </td>
 
       {/* Processing Time */}
-      <td className="px-6 py-4">
-        <span className="text-xs text-muted-foreground font-mono">
+      <td>
+        <span className="text-xs text-muted-foreground font-mono tabular-nums">
           {formatProcessingTime(doc.processing_seconds)}
         </span>
       </td>
 
       {/* Created At */}
-      <td className="px-6 py-4">
+      <td>
         <span className="text-xs text-muted-foreground">
           {formatDate(doc.created_at)}
         </span>
       </td>
 
       {/* Actions */}
-      <td className="px-6 py-4 text-right">
+      <td className="text-right">
         <Button
           variant="ghost"
           size="icon"

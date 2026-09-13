@@ -62,7 +62,7 @@ export function ValuationTab({ documentId }: ValuationTabProps) {
     <div className="space-y-6">
       
       {/* 1. Valuation Ratio Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         
         {/* PER */}
         <Card className="border-border/40 bg-card/65 backdrop-blur-sm shadow-sm">
@@ -119,7 +119,7 @@ export function ValuationTab({ documentId }: ValuationTabProps) {
       </div>
 
       {/* 2. Calculation Raw Inputs */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         
         {/* Input Details */}
         <Card className="border-border/40 bg-card/65 backdrop-blur-sm shadow-sm md:col-span-2">
@@ -134,13 +134,13 @@ export function ValuationTab({ documentId }: ValuationTabProps) {
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <Table className="min-w-[500px]">
+              <Table className="min-w-[500px] [&_td]:px-3 [&_td]:h-10 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 border-collapse">
               <TableBody>
                 <TableRow className="hover:bg-muted/10">
                   <TableCell className="text-xs font-semibold text-muted-foreground">
                     {t.dashboard?.valuation?.equity || "Total Ekuitas"}
                   </TableCell>
-                  <TableCell className="text-xs font-mono text-right text-primary font-bold">
+                  <TableCell className="text-xs font-mono tabular-nums text-right text-primary font-bold">
                     {formatIDR(metric.calc_inputs?.equity)}
                   </TableCell>
                 </TableRow>
@@ -148,7 +148,7 @@ export function ValuationTab({ documentId }: ValuationTabProps) {
                   <TableCell className="text-xs font-semibold text-muted-foreground">
                     {t.dashboard?.valuation?.netProfit || "Laba Bersih"}
                   </TableCell>
-                  <TableCell className="text-xs font-mono text-right text-primary font-bold">
+                  <TableCell className="text-xs font-mono tabular-nums text-right text-primary font-bold">
                     {formatIDR(metric.calc_inputs?.net_profit)}
                   </TableCell>
                 </TableRow>
@@ -156,7 +156,7 @@ export function ValuationTab({ documentId }: ValuationTabProps) {
                   <TableCell className="text-xs font-semibold text-muted-foreground">
                     {t.dashboard?.valuation?.debt || "Total Liabilitas (Utang)"}
                   </TableCell>
-                  <TableCell className="text-xs font-mono text-right text-primary font-bold">
+                  <TableCell className="text-xs font-mono tabular-nums text-right text-primary font-bold">
                     {formatIDR(metric.calc_inputs?.total_debt)}
                   </TableCell>
                 </TableRow>
@@ -164,7 +164,7 @@ export function ValuationTab({ documentId }: ValuationTabProps) {
                   <TableCell className="text-xs font-semibold text-muted-foreground">
                     {t.dashboard?.valuation?.sharesOutstanding || "Saham Beredar"}
                   </TableCell>
-                  <TableCell className="text-xs font-mono text-right text-primary font-bold">
+                  <TableCell className="text-xs font-mono tabular-nums text-right text-primary font-bold">
                     {metric.calc_inputs?.shares_outstanding ? `${formatNumber(metric.calc_inputs.shares_outstanding)} Lbr` : "-"}
                   </TableCell>
                 </TableRow>

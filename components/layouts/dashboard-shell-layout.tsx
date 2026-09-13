@@ -7,7 +7,7 @@ interface DashboardShellLayoutProps {
 
 export function DashboardShellLayout({ children }: DashboardShellLayoutProps) {
   return (
-    <div className="flex min-h-screen bg-background text-foreground overflow-hidden">
+    <div className="flex h-screen bg-background text-foreground overflow-hidden">
       {/* Sidebar */}
       <DashboardSidebar className="hidden md:flex" />
 

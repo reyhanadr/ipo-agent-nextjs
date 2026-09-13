@@ -77,7 +77,7 @@ export function FinancialsTab({ documentId }: FinancialsTabProps) {
   const renderChartTooltip = ({ active, payload }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-background border border-border/80 p-3 rounded-lg shadow-md font-mono text-[10px] space-y-1 bg-white/95">
+        <div className="bg-card border border-border p-3 rounded-lg shadow-sm font-mono tabular-nums text-[10px] space-y-1">
           <p className="font-bold text-primary mb-1">{payload[0].payload.period}</p>
           {payload.map((pld: any, idx: number) => (
             <div key={idx} className="flex items-center gap-3">
@@ -96,7 +96,7 @@ export function FinancialsTab({ documentId }: FinancialsTabProps) {
     if (active && payload && payload.length) {
       const dataPoint = payload[0];
       return (
-        <div className="bg-background border border-border/80 p-3 rounded-lg shadow-md font-mono text-[10px] bg-white/95 max-w-[240px]">
+        <div className="bg-card border border-border p-3 rounded-lg shadow-sm font-mono tabular-nums text-[10px] max-w-[240px]">
           <p className="font-bold text-primary leading-normal mb-1">{dataPoint.name}</p>
           <div className="flex justify-between gap-4">
             <span className="text-muted-foreground">Persentase:</span>
@@ -160,7 +160,7 @@ export function FinancialsTab({ documentId }: FinancialsTabProps) {
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
-                <Table className="min-w-[800px]">
+                 <Table className="min-w-[800px] [&_th]:px-3 [&_td]:px-3 [&_th]:h-9 [&_td]:h-10 [&_th:first-child]:pl-4 [&_td:first-child]:pl-4 [&_th:last-child]:pr-4 [&_td:last-child]:pr-4 border-collapse">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="text-xs font-bold text-muted-foreground w-[120px]">Periode</TableHead>
@@ -175,10 +175,10 @@ export function FinancialsTab({ documentId }: FinancialsTabProps) {
                     {statements.map((st) => (
                       <TableRow key={st.id} className="hover:bg-muted/10">
                         <TableCell className="text-xs font-bold text-foreground font-sans">{st.period_label}</TableCell>
-                        <TableCell className="text-xs text-right font-mono text-primary">{formatIDR(st.revenue)}</TableCell>
-                        <TableCell className="text-xs text-right font-mono text-primary">{formatIDR(st.gross_profit)}</TableCell>
-                        <TableCell className="text-xs text-right font-mono text-primary">{formatIDR(st.net_profit)}</TableCell>
-                        <TableCell className="text-xs text-right font-mono text-primary">{formatIDR(st.dividend)}</TableCell>
+                        <TableCell className="text-xs text-right font-mono tabular-nums text-primary">{formatIDR(st.revenue)}</TableCell>
+                        <TableCell className="text-xs text-right font-mono tabular-nums text-primary">{formatIDR(st.gross_profit)}</TableCell>
+                        <TableCell className="text-xs text-right font-mono tabular-nums text-primary">{formatIDR(st.net_profit)}</TableCell>
+                        <TableCell className="text-xs text-right font-mono tabular-nums text-primary">{formatIDR(st.dividend)}</TableCell>
                         <TableCell className="text-center align-middle">
                           <div className="flex flex-col items-center gap-1 justify-center">
                             <SourcePageChips pages={st.source_pages?.revenue} />

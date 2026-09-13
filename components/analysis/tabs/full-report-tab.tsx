@@ -155,10 +155,10 @@ export function FullReportTab({ documentId }: FullReportTabProps) {
         
         {/* SECTION 1: AI RECOMMENDATION */}
         {rec && (
-          <Card className="border-border/40 bg-card/65 print-card">
-            <CardHeader className="border-b border-border/10">
+          <Card className="bg-card border border-border rounded-xl print-card">
+            <CardHeader className="border-b border-border">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-xs font-bold flex items-center gap-2">
+                <CardTitle className="text-xs font-bold flex items-center gap-2 text-foreground">
                   <Award className="h-4 w-4 text-secondary" />
                   REKOMENDASI INVESTASI AI
                 </CardTitle>
@@ -168,8 +168,8 @@ export function FullReportTab({ documentId }: FullReportTabProps) {
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="p-5 space-y-4">
-              <div className="flex flex-wrap justify-between items-center gap-2 p-3 bg-muted/10 border border-border/20 rounded-xl">
+            <CardContent className="p-4 space-y-4">
+              <div className="flex flex-wrap justify-between items-center gap-2 p-3 bg-muted/30 border border-border rounded-xl">
                 <span className="text-[10px] font-bold text-muted-foreground uppercase">Keputusan Akhir:</span>
                 <StatusBadge status={rec.decision || "IDLE"} />
               </div>
@@ -191,18 +191,18 @@ export function FullReportTab({ documentId }: FullReportTabProps) {
         )}
 
         {/* SECTION 2: COMPANY PROFILE & IPO DETAILS */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print-break-after">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 print-break-after">
           
           {/* Company Profile */}
           {cp && (
-            <Card className="border-border/40 bg-card/65 print-card">
+            <Card className="bg-card border border-border rounded-xl print-card">
               <CardHeader>
-                <CardTitle className="text-xs font-bold flex items-center gap-2">
+                <CardTitle className="text-xs font-bold flex items-center gap-2 text-foreground">
                   <FileText className="h-4 w-4 text-secondary" />
                   PROFIL PERUSAHAAN
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-5 space-y-4">
+              <CardContent className="p-4 space-y-4">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-muted-foreground uppercase block">Ringkasan Eksekutif</span>
                   <p className="text-xs text-foreground/95 leading-relaxed font-sans">{cp.exec_summary}</p>
@@ -210,13 +210,15 @@ export function FullReportTab({ documentId }: FullReportTabProps) {
                 <div className="space-y-2">
                   <span className="text-[9px] font-bold text-muted-foreground uppercase block">Pilar Bisnis</span>
                   {cp.business_pillars?.primary && cp.business_pillars.primary.length > 0 ? (
-                    <ul className="list-disc pl-5 space-y-1.5 text-xs text-foreground/90 font-sans leading-relaxed">
-                      {cp.business_pillars.primary.map((pillar, idx) => (
-                        <li key={idx}>
-                          {pillar}
-                        </li>
-                      ))}
-                    </ul>
+                    <div className="max-h-[160px] overflow-y-auto pr-2">
+                      <ul className="list-disc pl-5 space-y-1.5 text-xs text-foreground/90 font-sans leading-relaxed">
+                        {cp.business_pillars.primary.map((pillar, idx) => (
+                          <li key={idx}>
+                            {pillar}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   ) : (
                     <p className="text-xs text-muted-foreground italic">Pilar bisnis tidak tersedia.</p>
                   )}
@@ -227,15 +229,15 @@ export function FullReportTab({ documentId }: FullReportTabProps) {
 
           {/* IPO Detail */}
           {ipo && (
-            <Card className="border-border/40 bg-card/65 print-card">
+            <Card className="bg-card border border-border rounded-xl print-card">
               <CardHeader>
-                <CardTitle className="text-xs font-bold flex items-center gap-2">
+                <CardTitle className="text-xs font-bold flex items-center gap-2 text-foreground">
                   <FileText className="h-4 w-4 text-accent" />
                   DETAIL STRUKTUR IPO
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <Table>
+                <Table className="[&_td]:px-3 [&_td]:h-10 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 border-collapse">
                   <TableBody>
                     <TableRow className="hover:bg-transparent">
                       <TableCell className="text-xs font-semibold text-muted-foreground">Sektor</TableCell>
@@ -243,17 +245,17 @@ export function FullReportTab({ documentId }: FullReportTabProps) {
                     </TableRow>
                     <TableRow className="hover:bg-transparent">
                       <TableCell className="text-xs font-semibold text-muted-foreground">Saham Ditawarkan</TableCell>
-                      <TableCell className="text-xs text-right font-mono text-primary font-bold">
+                      <TableCell className="text-xs text-right font-mono tabular-nums text-primary font-bold">
                         {ipo.shares_offered ? formatNumber(ipo.shares_offered) : "-"} Lbr
                       </TableCell>
                     </TableRow>
                     <TableRow className="hover:bg-transparent">
                       <TableCell className="text-xs font-semibold text-muted-foreground">Persentase Kepemilikan Dijual</TableCell>
-                      <TableCell className="text-xs text-right font-mono text-primary font-bold">{ipo.ownership_sold_pct}%</TableCell>
+                      <TableCell className="text-xs text-right font-mono tabular-nums text-primary font-bold">{ipo.ownership_sold_pct}%</TableCell>
                     </TableRow>
                     <TableRow className="hover:bg-transparent">
                       <TableCell className="text-xs font-semibold text-muted-foreground">Harga Penawaran</TableCell>
-                      <TableCell className="text-xs text-right font-mono text-primary font-bold">{formatIDR(ipo.offering_price)}</TableCell>
+                      <TableCell className="text-xs text-right font-mono tabular-nums text-primary font-bold">{formatIDR(ipo.offering_price)}</TableCell>
                     </TableRow>
                     <TableRow className="hover:bg-transparent">
                       <TableCell className="text-xs font-semibold text-muted-foreground">Pendapat Kewajaran</TableCell>
@@ -270,37 +272,37 @@ export function FullReportTab({ documentId }: FullReportTabProps) {
         </div>
 
         {/* SECTION 3: FINANCIALS & VALUATION */}
-        <div className="space-y-6 print-break-after">
+        <div className="space-y-4 print-break-after">
           
           {/* Table Financials */}
           {fin.length > 0 && (
-            <Card className="border-border/40 bg-card/65 print-card">
+            <Card className="bg-card border border-border rounded-xl print-card">
               <CardHeader>
-                <CardTitle className="text-xs font-bold flex items-center gap-2">
+                <CardTitle className="text-xs font-bold flex items-center gap-2 text-foreground">
                   <TrendingUp className="h-4 w-4 text-secondary" />
                   LAPORAN KEUANGAN HISTORIS
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
-                  <Table className="min-w-[650px]">
+                  <Table className="min-w-[650px] [&_th]:px-3 [&_td]:px-3 [&_th]:h-9 [&_td]:h-10 [&_th:first-child]:pl-4 [&_td:first-child]:pl-4 [&_th:last-child]:pr-4 [&_td:last-child]:pr-4 border-collapse">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
-                      <TableHead className="text-xs font-bold text-muted-foreground">Periode</TableHead>
-                      <TableHead className="text-xs font-bold text-muted-foreground text-right">Pendapatan</TableHead>
-                      <TableHead className="text-xs font-bold text-muted-foreground text-right">Laba Kotor</TableHead>
-                      <TableHead className="text-xs font-bold text-muted-foreground text-right">Laba Bersih</TableHead>
-                      <TableHead className="text-xs font-bold text-muted-foreground text-right">Dividen</TableHead>
+                      <TableHead className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Periode</TableHead>
+                      <TableHead className="text-xs font-bold text-muted-foreground text-right uppercase tracking-wider">Pendapatan</TableHead>
+                      <TableHead className="text-xs font-bold text-muted-foreground text-right uppercase tracking-wider">Laba Kotor</TableHead>
+                      <TableHead className="text-xs font-bold text-muted-foreground text-right uppercase tracking-wider">Laba Bersih</TableHead>
+                      <TableHead className="text-xs font-bold text-muted-foreground text-right uppercase tracking-wider">Dividen</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {fin.map((st) => (
                       <TableRow key={st.id} className="hover:bg-muted/5">
                         <TableCell className="text-xs font-bold text-foreground font-sans">{st.period_label}</TableCell>
-                        <TableCell className="text-xs text-right font-mono text-primary">{formatIDR(st.revenue)}</TableCell>
-                        <TableCell className="text-xs text-right font-mono text-primary">{formatIDR(st.gross_profit)}</TableCell>
-                        <TableCell className="text-xs text-right font-mono text-primary">{formatIDR(st.net_profit)}</TableCell>
-                        <TableCell className="text-xs text-right font-mono text-primary">{formatIDR(st.dividend)}</TableCell>
+                        <TableCell className="text-xs text-right font-mono tabular-nums text-primary">{formatIDR(st.revenue)}</TableCell>
+                        <TableCell className="text-xs text-right font-mono tabular-nums text-primary">{formatIDR(st.gross_profit)}</TableCell>
+                        <TableCell className="text-xs text-right font-mono tabular-nums text-primary">{formatIDR(st.net_profit)}</TableCell>
+                        <TableCell className="text-xs text-right font-mono tabular-nums text-primary">{formatIDR(st.dividend)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -312,31 +314,31 @@ export function FullReportTab({ documentId }: FullReportTabProps) {
 
           {/* Valuation Metrics */}
           {val && (
-            <Card className="border-border/40 bg-card/65 print-card">
+            <Card className="bg-card border border-border rounded-xl print-card">
               <CardHeader>
-                <CardTitle className="text-xs font-bold flex items-center gap-2">
+                <CardTitle className="text-xs font-bold flex items-center gap-2 text-foreground">
                   <ShieldCheck className="h-4 w-4 text-secondary" />
                   METRIK VALUASI PASAR
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <Table>
+                <Table className="[&_td]:px-3 [&_td]:h-10 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 border-collapse">
                   <TableBody>
                     <TableRow className="hover:bg-transparent">
                       <TableCell className="text-xs font-semibold text-muted-foreground">Price to Earnings (PER)</TableCell>
-                      <TableCell className="text-xs text-right font-mono text-primary font-bold">{val.per?.toFixed(2)}x</TableCell>
+                      <TableCell className="text-xs text-right font-mono tabular-nums text-primary font-bold">{val.per?.toFixed(2)}x</TableCell>
                     </TableRow>
                     <TableRow className="hover:bg-transparent">
                       <TableCell className="text-xs font-semibold text-muted-foreground">Price to Book Value (PBV)</TableCell>
-                      <TableCell className="text-xs text-right font-mono text-primary font-bold">{val.pbv?.toFixed(2)}x</TableCell>
+                      <TableCell className="text-xs text-right font-mono tabular-nums text-primary font-bold">{val.pbv?.toFixed(2)}x</TableCell>
                     </TableRow>
                     <TableRow className="hover:bg-transparent">
                       <TableCell className="text-xs font-semibold text-muted-foreground">Debt to Equity (DER)</TableCell>
-                      <TableCell className="text-xs text-right font-mono text-primary font-bold">{val.der?.toFixed(2)}x</TableCell>
+                      <TableCell className="text-xs text-right font-mono tabular-nums text-primary font-bold">{val.der?.toFixed(2)}x</TableCell>
                     </TableRow>
                     <TableRow className="hover:bg-transparent">
                       <TableCell className="text-xs font-semibold text-muted-foreground">Kapitalisasi Pasar</TableCell>
-                      <TableCell className="text-xs text-right font-mono text-accent font-bold">{formatIDR(val.market_cap)}</TableCell>
+                      <TableCell className="text-xs text-right font-mono tabular-nums text-accent font-bold">{formatIDR(val.market_cap)}</TableCell>
                     </TableRow>
                   </TableBody>
                 </Table>
@@ -347,31 +349,31 @@ export function FullReportTab({ documentId }: FullReportTabProps) {
         </div>
 
         {/* SECTION 4: OWNERSHIP & RED FLAGS */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print-card">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 print-card">
           
           {/* Post-IPO Ownership */}
           {own.length > 0 && (
-            <Card className="border-border/40 bg-card/65 print-card">
+            <Card className="bg-card border border-border rounded-xl print-card">
               <CardHeader>
-                <CardTitle className="text-xs font-bold flex items-center gap-2">
+                <CardTitle className="text-xs font-bold flex items-center gap-2 text-foreground">
                   <Users className="h-4 w-4 text-secondary" />
                   STRUKTUR KEPEMILIKAN (POST-IPO)
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
-                  <Table className="min-w-[500px]">
+                  <Table className="min-w-[500px] [&_th]:px-3 [&_td]:px-3 [&_th]:h-9 [&_td]:h-10 [&_th:first-child]:pl-4 [&_td:first-child]:pl-4 [&_th:last-child]:pr-4 [&_td:last-child]:pr-4 border-collapse">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
-                      <TableHead className="text-xs font-bold text-muted-foreground">Pemegang Saham</TableHead>
-                      <TableHead className="text-xs font-bold text-muted-foreground text-right">Kepemilikan %</TableHead>
+                      <TableHead className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Pemegang Saham</TableHead>
+                      <TableHead className="text-xs font-bold text-muted-foreground text-right uppercase tracking-wider">Kepemilikan %</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {own.filter(s => s.snapshot === "POST_IPO").map((s) => (
                       <TableRow key={s.id} className="hover:bg-transparent">
                         <TableCell className="text-xs font-medium text-foreground">{s.holder_name}</TableCell>
-                        <TableCell className="text-xs text-right font-mono text-primary font-bold">{s.ownership_pct?.toFixed(2)}%</TableCell>
+                        <TableCell className="text-xs text-right font-mono tabular-nums text-primary font-bold">{s.ownership_pct?.toFixed(2)}%</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -383,14 +385,14 @@ export function FullReportTab({ documentId }: FullReportTabProps) {
 
           {/* Anomalies / Red Flags */}
           {anom.length > 0 && (
-            <Card className="border-border/40 bg-card/65 print-card">
+            <Card className="bg-card border border-border rounded-xl print-card">
               <CardHeader>
-                <CardTitle className="text-xs font-bold flex items-center gap-2">
+                <CardTitle className="text-xs font-bold flex items-center gap-2 text-foreground">
                   <AlertTriangle className="h-4 w-4 text-red-500" />
                   BENDERA MERAH / RISIKO TERDETEKSI
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-5 space-y-4">
+              <CardContent className="p-4 space-y-4">
                 {anom.map((an) => (
                   <div key={an.id} className="border-l-2 border-red-500 pl-3 py-1 space-y-1">
                     <div className="flex justify-between items-center gap-2 text-[10px]">

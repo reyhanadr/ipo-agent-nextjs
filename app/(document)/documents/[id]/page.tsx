@@ -153,9 +153,9 @@ export default function DocumentPage({ params }: DocumentPageProps) {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-background text-foreground">
+    <div className="flex flex-col h-screen bg-background text-foreground overflow-hidden">
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/60 backdrop-blur-md">
+      <header className="shrink-0 z-50 w-full border-b border-border/40 bg-background/60 backdrop-blur-md">
         <div className="container mx-auto flex h-16 max-w-6xl items-center px-4">
           <Link href="/" passHref className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mr-4">
             <ArrowLeft className="h-4 w-4" />
@@ -169,10 +169,10 @@ export default function DocumentPage({ params }: DocumentPageProps) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 container mx-auto max-w-6xl px-4 py-8 flex flex-col justify-center">
+      <main className="flex-1 container mx-auto max-w-6xl px-4 flex flex-col min-h-0">
         {!isCompleted ? (
           /* TAMPILAN GATING: Progress panel jika ekstraksi belum selesai */
-          <div className="max-w-3xl mx-auto w-full py-12">
+          <div className="max-w-3xl mx-auto w-full py-12 my-auto">
             <JobProgressPanel
               status={status}
               stage={stage}
@@ -187,7 +187,9 @@ export default function DocumentPage({ params }: DocumentPageProps) {
           </div>
         ) : (
           /* TAMPILAN DASHBOARD: Terbuka saat status COMPLETED */
-          <AnalysisDashboard documentId={documentId} />
+          <div className="flex-1 min-h-0 py-4">
+            <AnalysisDashboard documentId={documentId} />
+          </div>
         )}
       </main>
     </div>

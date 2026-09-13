@@ -14,7 +14,7 @@ export function CompareFloatingBar() {
   if (count < 2) return null;
 
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-card/95 border border-border/80 shadow-xl px-5 py-3 rounded-full flex items-center gap-5 animate-in slide-in-from-bottom-5 duration-200 select-none">
+    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-card/95 border border-border/80 shadow-sm px-5 py-3 rounded-full flex items-center gap-5 animate-in slide-in-from-bottom-5 duration-200 select-none">
       <div className="flex items-center gap-2">
         <div className="p-1 rounded-full bg-secondary/15 text-secondary">
           <BarChart3 className="h-4 w-4" />

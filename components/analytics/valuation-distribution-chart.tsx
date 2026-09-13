@@ -111,7 +111,7 @@ export function ValuationDistributionChart() {
                       if (!active || !payload || !payload.length) return null;
                       const item = payload[0].payload;
                       return (
-                        <div className="bg-card border border-border p-3 rounded-lg shadow-lg text-xs font-mono select-none space-y-1">
+                        <div className="bg-card border border-border p-3 rounded-lg shadow-sm text-xs font-mono tabular-nums select-none space-y-1">
                           <p className="font-sans font-bold text-foreground mb-1.5">{item.name}</p>
                           <div className="flex justify-between gap-6">
                             <span className="text-muted-foreground">Min:</span>

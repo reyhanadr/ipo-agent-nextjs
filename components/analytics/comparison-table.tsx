@@ -141,7 +141,7 @@ export function ComparisonTable({ data }: ComparisonTableProps) {
                   return (
                     <td
                       key={doc.document_id}
-                      className={cn("p-3 text-xs font-mono text-foreground", highlightClass)}
+                      className={cn("p-3 text-xs font-mono tabular-nums text-foreground", highlightClass)}
                     >
                       {formatted}
                     </td>
